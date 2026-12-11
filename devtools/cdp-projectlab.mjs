@@ -1,16 +1,18 @@
 // Browser smoke test over the Chrome DevTools Protocol, without dependencies (Node 22+).
-// Opens the test page of projectlabtest.php and the TinyMCE dialog on it, and saves a screenshot of each.
-// Usage: MOODLE_USER=admin MOODLE_PASS=... node cdp-projectlab.mjs <page URL> <output folder>
+// Opens the test page of projectlabtest.php, draws in its editor with the mouse, opens the TinyMCE dialog, answers and
+// edits the sample question and repeats the editor on a phone with touch, with a screenshot of each.
+// Usage: MOODLE_USER=admin MOODLE_PASS=... node cdp-projectlab.mjs <page> <preview> <edit form> <output folder>
+// The three URLs are the lines projectlabtest.php prints.
 // BROWSER names the Chrome or Edge executable (default: Edge on Windows).
 import {spawn} from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-const [url, out] = process.argv.slice(2);
+const [url, preview, editform, out] = process.argv.slice(2);
 const {MOODLE_USER, MOODLE_PASS} = process.env;
-if (!url || !out || !MOODLE_USER || !MOODLE_PASS) {
-    throw new Error('Usage: MOODLE_USER=... MOODLE_PASS=... node cdp-projectlab.mjs <page URL> <output folder>');
+if (!url || !preview || !editform || !out || !MOODLE_USER || !MOODLE_PASS) {
+    throw new Error('Usage: MOODLE_USER=... MOODLE_PASS=... node cdp-projectlab.mjs <page> <preview> <edit form> <output folder>');
 }
 const browser = process.env.BROWSER || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'projectlab-cdp-'));
@@ -57,6 +59,54 @@ const screenshot = async(name) => {
     fs.writeFileSync(path.join(out, name), Buffer.from(data, 'base64'));
 };
 
+const check = (ok, what) => {
+    if (!ok) {
+        problems.push(`FAILED: ${what}`);
+    }
+    console.log(`${ok ? 'ok' : 'FAILED'}: ${what}`);
+};
+
+// The centre of the first element matching a selector, scrolled into view.
+const centre = (selector, dx = 0.5, dy = 0.5) => evaluate(`(() => {
+    const element = document.querySelector(${JSON.stringify(selector)});
+    element.scrollIntoView({block: 'center', behavior: 'instant'});
+    const r = element.getBoundingClientRect();
+    return {x: r.left + r.width * ${dx}, y: r.top + r.height * ${dy}};
+})()`);
+
+let touch = false;
+const tapAt = async({x, y}) => {
+    if (touch) {
+        await send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x, y}]});
+        await send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
+    } else {
+        await send('Input.dispatchMouseEvent', {type: 'mousePressed', x, y, button: 'left', clickCount: 1});
+        await send('Input.dispatchMouseEvent', {type: 'mouseReleased', x, y, button: 'left', clickCount: 1});
+    }
+    await sleep(300);
+};
+const tap = async(selector, dx, dy) => tapAt(await centre(selector, dx, dy));
+
+const editor = '.filter-projectlab-editor';
+const count = (selector) => evaluate(`document.querySelectorAll(${JSON.stringify(selector)}).length`);
+
+// Add a class on an empty place of the canvas, join it to an existing one, then take both changes back.
+const draw = async(device) => {
+    const elements = `${editor} [data-element]`;
+    const relations = `${editor} [data-relation]`;
+    const before = [await count(elements), await count(relations)];
+    await tap(`${editor} [data-add="class"]`);
+    // Below the diagram, which starts at the top of the canvas.
+    await tap(`${editor} [data-region="canvas"]`, 0.5, 0.92);
+    check(await count(elements) === before[0] + 1, `${device}: a tap places a class`);
+    await tap(`${editor} [data-connect="association"]`);
+    await tap(`${editor} [data-element="member"] rect`, 0.5, 0.2);
+    check(await count(relations) === before[1] + 1, `${device}: two taps join the new class and Member`);
+    await tap(`${editor} [data-action="undo"]`);
+    await tap(`${editor} [data-action="undo"]`);
+    check(await count(elements) === before[0] && await count(relations) === before[1], `${device}: undo`);
+};
+
 try {
     const portFile = path.join(profile, 'DevToolsActivePort');
     for (let i = 0; i < 100 && !fs.existsSync(portFile); i++) {
@@ -92,16 +142,21 @@ try {
 
     const root = new URL('/', url).href;
     await goto(`${root}login/index.php`);
+    await waitFor('!!document.querySelector("#username")', 'the login form');
     await evaluate(`document.querySelector('#username').value = ${JSON.stringify(MOODLE_USER)};
         document.querySelector('#password').value = ${JSON.stringify(MOODLE_PASS)};
         window.projectlabold = true; document.querySelector('#loginbtn').click()`);
     await waitFor('!window.projectlabold && document.readyState === "complete"', 'the login');
 
+    const ready = `!!document.querySelector("${editor} [data-element]")`;
     await goto(url);
-    await waitFor('!!document.querySelector("svg.filter-projectlab-diagram rect")', 'the diagram');
-    const boxes = await evaluate('document.querySelectorAll("svg.filter-projectlab-diagram rect").length');
-    console.log(`Page: ${boxes} classes drawn`);
+    await waitFor(ready, 'the editor on the page');
+    await waitFor('document.querySelectorAll("svg.filter-projectlab-diagram").length === 3', 'the three diagrams');
     await screenshot('page.png');
+    await centre('.projectlab-embed:nth-of-type(3)', 0.5, 0.5);
+    await screenshot('usecase.png');
+    await draw('mouse');
+    await screenshot('editor.png');
 
     const cmid = new URL(url).searchParams.get('id');
     await goto(`${root}course/modedit.php?update=${cmid}`);
@@ -116,6 +171,40 @@ try {
     console.log('Dialog: preview drawn');
     await sleep(500);
     await screenshot('dialog.png');
+
+    await goto(preview);
+    await waitFor(`!!document.querySelector('${editor} [data-action="importtext"]')`, 'the editor of the question');
+    const reference = await evaluate(`JSON.stringify({schema: 'projectlab-uml-v1', kind: 'class', elements: [
+        {id: 'book', type: 'class', name: 'Book', x: 0, y: 0, attrs: ['- isbn: String']},
+        {id: 'copy', type: 'class', name: 'Copy', x: 320, y: 0}], relations: [
+        {type: 'composition', from: 'book', to: 'copy', multFrom: '1', multTo: '1..*'}]})`);
+    await tap(`${editor} [data-action="import"]`);
+    await evaluate(`document.querySelector('${editor} [data-region="text"]').value = ${JSON.stringify(reference)}`);
+    await tap(`${editor} [data-action="importtext"]`);
+    check(await evaluate('document.querySelector("textarea[name$=answer]").value.includes("composition")'),
+        'question: the diagram is written into the answer field');
+    await screenshot('question.png');
+    await evaluate(`window.projectlabold = true; document.querySelector('[name="finish"]').click()`);
+    await waitFor('!window.projectlabold && document.readyState === "complete"', 'the grading');
+    await waitFor('document.querySelectorAll("svg.filter-projectlab-diagram").length === 2', 'both diagrams of the review');
+    check(await count('.que.projectlab.correct') === 1, 'question: the correct diagram gets the full mark');
+    await screenshot('review.png');
+
+    await goto(editform);
+    await waitFor(`document.querySelectorAll("${editor}").length === 2`, 'the two editors of the form');
+    check(await count(`#qtype-projectlab-referencediagram [data-element]`) === 2, 'form: the correct diagram opens');
+    await centre('#qtype-projectlab-referencediagram', 0.5, 0.5);
+    await screenshot('form.png');
+
+    await send('Emulation.setDeviceMetricsOverride', {width: 390, height: 844, deviceScaleFactor: 2, mobile: true});
+    await send('Emulation.setTouchEmulationEnabled', {enabled: true});
+    touch = true;
+    await goto(url);
+    await waitFor(ready, 'the editor on the phone');
+    check(await evaluate('document.documentElement.scrollWidth <= window.innerWidth'), 'phone: no sideways scrolling');
+    await draw('touch');
+    await centre(editor, 0.5, 0);
+    await screenshot('phone.png');
 
     console.log(problems.length ? `Browser errors:\n${problems.join('\n')}` : 'No browser errors');
     process.exitCode = problems.length ? 1 : 0;

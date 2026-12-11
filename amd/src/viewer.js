@@ -14,9 +14,10 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Viewer of ProjectLab embeds: finds them and shows their diagram, read only.
+ * Viewer of ProjectLab embeds: finds them and shows their diagram, read only, or in the editor when the embed has
+ * data-mode="edit".
  *
- * Version 0.1 draws class diagrams; a valid diagram of another kind says that its drawing comes later.
+ * Class and use case diagrams are drawn; a valid diagram of another kind says that its drawing comes later.
  *
  * @module     filter_projectlab/viewer
  * @copyright  2026 Boban Blagojević
@@ -27,6 +28,7 @@ import {getString, getStrings} from 'core/str';
 import {parseModel, TYPES} from './engine/uml/model';
 import {getPreset} from './presets';
 import {drawDiagram} from './ui/diagram';
+import {createEditor} from './ui/editor';
 
 const component = 'filter_projectlab';
 
@@ -53,10 +55,24 @@ const paragraph = (text, className) => {
     return p;
 };
 
-const relationNames = async() => {
-    const keys = TYPES.class.relations;
-    const values = await getStrings(keys.map((type) => ({key: `relation_${type}`, component})));
-    return Object.fromEntries(keys.map((type, i) => [type, values[i]]));
+const typeNames = async(kind) => {
+    const keys = TYPES[kind].elements.map((type) => `type_${type}`)
+        .concat(TYPES[kind].relations.map((type) => `relation_${type}`));
+    const values = await getStrings(keys.map((key) => ({key, component})));
+    return Object.fromEntries(keys.map((key, i) => [key, values[i]]));
+};
+
+/**
+ * Draw a diagram, read only, as an embed does.
+ *
+ * @param {HTMLElement} host emptied and filled
+ * @param {Object} model a valid class or use case diagram
+ * @param {string} label accessible name
+ * @returns {Promise<void>}
+ */
+export const draw = async(host, model, label) => {
+    const names = await typeNames(model.kind);
+    host.replaceChildren(drawDiagram(model, {label, names}));
 };
 
 /**
@@ -82,10 +98,18 @@ const show = async(element) => {
     if (!model) {
         frame.appendChild(paragraph(await getString('error_config', component, errors.join(', ')),
             'filter-projectlab-error'));
-    } else if (model.kind === 'class') {
-        frame.appendChild(drawDiagram(model, {label: title, types: await relationNames()}));
-    } else {
+    } else if (!Object.prototype.hasOwnProperty.call(TYPES, model.kind)) {
         frame.appendChild(paragraph(await getString('notyet', component), 'filter-projectlab-notice'));
+    } else if (element.getAttribute('data-mode') === 'edit') {
+        const host = document.createElement('div');
+        frame.appendChild(host);
+        element.replaceChildren(frame);
+        await createEditor(host, {model, label: title});
+        return;
+    } else {
+        const host = document.createElement('div');
+        await draw(host, model, title);
+        frame.appendChild(host);
     }
     element.replaceChildren(frame);
 };

@@ -26,6 +26,7 @@ import * as fixed from '../../amd/src/engine/fixed.js';
 import {createPrng} from '../../amd/src/engine/prng.js';
 import {parseModel} from '../../amd/src/engine/uml/model.js';
 import {PRESETS} from '../../amd/src/presets.js';
+import {canonVectors} from './canon-cases.mjs';
 
 const MAX = fixed.MAX_SAFE;
 
@@ -90,6 +91,8 @@ export const umlVectors = () => {
         usecase([system, {id: 'u', type: 'usecase', name: 'U', parent: 's'}]),
         usecase([{id: 'u', type: 'usecase', name: 'U', parent: 'x'}]),
         usecase([system, {...system, id: 't', parent: 's'}]),
+        usecase([{...system, w: 100, h: 10000}]), usecase([{...system, w: 99}]), usecase([{...system, h: 10001}]),
+        el({w: 200}), base({meta: {forbidden: ['A']}}), base({meta: {forbidden: 'A'}}), base({meta: {forbidden: [1]}}),
     ];
     return raws.concat(models.map((model) => JSON.stringify(model)))
         .map((raw) => ({raw, errors: parseModel(raw).errors}));
@@ -101,4 +104,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     write('fixed-vectors.json', fixedVectors());
     write('prng-vectors.json', prngVectors());
     write('uml-vectors.json', umlVectors());
+    write('canon-vectors.json', canonVectors());
 }

@@ -43,7 +43,8 @@ export const TYPES = {
 };
 
 /** Limits. */
-export const LIMITS = {bytes: 262144, elements: 200, relations: 400, members: 50, name: 100, member: 200, coordinate: 10000};
+export const LIMITS = {bytes: 262144, elements: 200, relations: 400, members: 50, name: 100, member: 200, coordinate: 10000,
+    minSystem: 100};
 
 const ID = /^[A-Za-z0-9_-]{1,32}$/;
 const MULTIPLICITY = /^(?:\*|([0-9]{1,4})(?:\.\.([0-9]{1,4}|\*))?)$/;
@@ -80,8 +81,10 @@ const checkMeta = (meta, errors) => {
         return;
     }
     const accept = isObject(meta) ? meta.accept : null;
-    const ok = isObject(meta) && isOptionalText(meta.title, LIMITS.member) && (accept === undefined ||
-        (isObject(accept) && Object.values(accept).every((list) => Array.isArray(list) && list.every(isName))));
+    const names = (list) => Array.isArray(list) && list.every(isName);
+    const ok = isObject(meta) && isOptionalText(meta.title, LIMITS.member) &&
+        (accept === undefined || (isObject(accept) && Object.values(accept).every(names))) &&
+        (meta.forbidden === undefined || names(meta.forbidden));
     if (!ok) {
         errors.add('meta');
     }
@@ -109,7 +112,8 @@ const checkElements = (elements, kind, errors) => {
             errors.add('element_members');
         }
         const coordinate = (v) => v === undefined || (Number.isInteger(v) && v >= 0 && v <= LIMITS.coordinate);
-        if (!coordinate(element.x) || !coordinate(element.y)) {
+        const side = (v) => v === undefined || (element.type === 'system' && coordinate(v) && v >= LIMITS.minSystem);
+        if (!coordinate(element.x) || !coordinate(element.y) || !side(element.w) || !side(element.h)) {
             errors.add('element_position');
         }
     });

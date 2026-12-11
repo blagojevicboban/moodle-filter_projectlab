@@ -19,7 +19,7 @@ for type in filter qtype tiny; do
 done
 
 cd "$MOODLE"
-for type in filter tiny; do
+for type in filter tiny qtype; do
     npx grunt amd --root="${PLUGINS[$type]}"
     rsync -a --delete "$MOODLE/${PLUGINS[$type]}/amd/build/" "$BASE/moodle-${type}_projectlab/amd/build/"
 done

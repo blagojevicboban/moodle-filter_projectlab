@@ -1,0 +1,93 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template filter_projectlab/properties
+
+    Properties of the chosen element or relation of the diagram editor.
+
+    @copyright  2026 Boban Blagojević
+    @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    Context variables required for this template:
+    * uniqid - prefix of the ids
+    * element - id, name, types (value, name, selected), members (attrs, ops), system (w, h); false when none
+    * relation - index, ends, types, name, multfrom, multto, rolefrom, roleto; false when none
+
+    Example context (json):
+    {
+        "uniqid": "projectlab-editor-1",
+        "element": {"id": "e1", "name": "Member", "types": [{"value": "class", "name": "Class", "selected": true}],
+            "members": {"attrs": "- name: String", "ops": ""}, "system": false},
+        "relation": false
+    }
+}}
+{{#element}}
+<div data-element-form="{{id}}">
+    <label for="{{uniqid}}-name">{{#str}}editor_name, filter_projectlab{{/str}}</label>
+    <input type="text" class="form-control form-control-sm" id="{{uniqid}}-name" data-field="name"
+        value="{{name}}" maxlength="100">
+    <label for="{{uniqid}}-type">{{#str}}editor_type, filter_projectlab{{/str}}</label>
+    <select class="custom-select custom-select-sm form-select form-select-sm" id="{{uniqid}}-type" data-field="type">
+        {{#types}}<option value="{{value}}" {{#selected}}selected{{/selected}}>{{name}}</option>{{/types}}
+    </select>
+    {{#members}}
+    <label for="{{uniqid}}-attrs">{{#str}}editor_attrs, filter_projectlab{{/str}}</label>
+    <textarea class="form-control form-control-sm text-monospace font-monospace" id="{{uniqid}}-attrs"
+        data-field="attrs" rows="4" spellcheck="false" placeholder="- name: String">{{attrs}}</textarea>
+    <label for="{{uniqid}}-ops">{{#str}}editor_ops, filter_projectlab{{/str}}</label>
+    <textarea class="form-control form-control-sm text-monospace font-monospace" id="{{uniqid}}-ops"
+        data-field="ops" rows="4" spellcheck="false" placeholder="+ borrow(b: Book): Loan">{{ops}}</textarea>
+    {{/members}}
+    {{#system}}
+    <label for="{{uniqid}}-w">{{#str}}editor_width, filter_projectlab{{/str}}</label>
+    <input type="number" class="form-control form-control-sm" id="{{uniqid}}-w" data-field="w"
+        value="{{w}}" min="100" max="10000" step="20">
+    <label for="{{uniqid}}-h">{{#str}}editor_height, filter_projectlab{{/str}}</label>
+    <input type="number" class="form-control form-control-sm" id="{{uniqid}}-h" data-field="h"
+        value="{{h}}" min="100" max="10000" step="20">
+    {{/system}}
+</div>
+{{/element}}
+{{#relation}}
+<div data-relation-form="{{index}}">
+    <p class="filter-projectlab-ends">{{ends}}</p>
+    <label for="{{uniqid}}-rtype">{{#str}}editor_type, filter_projectlab{{/str}}</label>
+    <select class="custom-select custom-select-sm form-select form-select-sm" id="{{uniqid}}-rtype" data-field="type">
+        {{#types}}<option value="{{value}}" {{#selected}}selected{{/selected}}>{{name}}</option>{{/types}}
+    </select>
+    <button type="button" class="btn btn-sm btn-secondary" data-action="swap">{{#str}}editor_swap, filter_projectlab{{/str}}</button>
+    <label for="{{uniqid}}-label">{{#str}}editor_label, filter_projectlab{{/str}}</label>
+    <input type="text" class="form-control form-control-sm" id="{{uniqid}}-label" data-field="name"
+        value="{{name}}" maxlength="100">
+    <label for="{{uniqid}}-multfrom">{{#str}}editor_multfrom, filter_projectlab{{/str}}</label>
+    <input type="text" class="form-control form-control-sm" id="{{uniqid}}-multfrom" data-field="multFrom"
+        value="{{multfrom}}" placeholder="0..*">
+    <label for="{{uniqid}}-multto">{{#str}}editor_multto, filter_projectlab{{/str}}</label>
+    <input type="text" class="form-control form-control-sm" id="{{uniqid}}-multto" data-field="multTo"
+        value="{{multto}}" placeholder="1">
+    <label for="{{uniqid}}-rolefrom">{{#str}}editor_rolefrom, filter_projectlab{{/str}}</label>
+    <input type="text" class="form-control form-control-sm" id="{{uniqid}}-rolefrom" data-field="roleFrom"
+        value="{{rolefrom}}" maxlength="100">
+    <label for="{{uniqid}}-roleto">{{#str}}editor_roleto, filter_projectlab{{/str}}</label>
+    <input type="text" class="form-control form-control-sm" id="{{uniqid}}-roleto" data-field="roleTo"
+        value="{{roleto}}" maxlength="100">
+</div>
+{{/relation}}
+{{^element}}{{^relation}}
+<p class="filter-projectlab-help">{{#str}}editor_nothing, filter_projectlab{{/str}}</p>
+<p class="filter-projectlab-help">{{#str}}editor_keys, filter_projectlab{{/str}}</p>
+{{/relation}}{{/element}}

@@ -30,6 +30,7 @@ import {validate} from '../../amd/src/engine/uml/model.js';
 import {PRESETS, getPreset} from '../../amd/src/presets.js';
 import {layout, edgePoint} from '../../amd/src/ui/layout.js';
 import {fixedVectors, prngVectors, umlVectors} from '../fixtures/make-vectors.mjs';
+import {canonVectors} from '../fixtures/canon-cases.mjs';
 
 const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), '../fixtures');
 const load = (name) => JSON.parse(fs.readFileSync(path.join(dir, name), 'utf8'));
@@ -72,7 +73,8 @@ test('the random numbers are xorshift32 and stay in range', () => {
 test('every preset is a valid diagram with boxes that do not overlap', () => {
     Object.values(PRESETS).forEach((preset) => {
         assert.deepEqual(validate(preset), {ok: true, errors: []});
-        const {boxes} = layout(preset);
+        // A system boundary lies around its use cases by design.
+        const boxes = layout(preset).boxes.filter((b) => b.type !== 'system');
         boxes.forEach((a, i) => boxes.slice(i + 1).forEach((b) => {
             const apart = a.x + a.width < b.x || b.x + b.width < a.x || a.y + a.height < b.y || b.y + b.height < a.y;
             assert.ok(apart, `${a.id} and ${b.id}`);
@@ -92,4 +94,5 @@ test('the shared vectors are up to date', () => {
     assert.deepEqual(json(fixedVectors()), load('fixed-vectors.json'));
     assert.deepEqual(json(prngVectors()), load('prng-vectors.json'));
     assert.deepEqual(json(umlVectors()), load('uml-vectors.json'));
+    assert.deepEqual(json(canonVectors()), load('canon-vectors.json'));
 });

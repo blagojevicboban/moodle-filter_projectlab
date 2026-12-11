@@ -14,12 +14,14 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Ready diagrams. Version 0.1 has one, to show the format.
+ * Ready diagrams: two finished examples and two empty canvases to draw on.
  *
  * @module     filter_projectlab/presets
  * @copyright  2026 Boban Blagojević
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
+const empty = (kind) => ({schema: 'projectlab-uml-v1', kind, elements: [], relations: []});
 
 /** Diagrams by preset name; the title of a preset is the string preset_<name with underscores>. */
 export const PRESETS = {
@@ -40,6 +42,28 @@ export const PRESETS = {
             {type: 'composition', from: 'book', to: 'copy', multFrom: '1', multTo: '1..*'},
         ],
     },
+    'uml-usecase-library': {
+        schema: 'projectlab-uml-v1',
+        kind: 'usecase',
+        elements: [
+            {id: 'system', type: 'system', name: 'Library', x: 200, y: 0, w: 480, h: 380},
+            {id: 'member', type: 'actor', name: 'Member', x: 40, y: 80},
+            {id: 'librarian', type: 'actor', name: 'Librarian', x: 740, y: 160},
+            {id: 'search', type: 'usecase', name: 'Search books', parent: 'system', x: 240, y: 60},
+            {id: 'borrow', type: 'usecase', name: 'Borrow a book', parent: 'system', x: 240, y: 180},
+            {id: 'check', type: 'usecase', name: 'Check membership', parent: 'system', x: 480, y: 180},
+            {id: 'fine', type: 'usecase', name: 'Pay a fine', parent: 'system', x: 240, y: 300},
+        ],
+        relations: [
+            {type: 'association', from: 'member', to: 'search'},
+            {type: 'association', from: 'member', to: 'borrow'},
+            {type: 'association', from: 'librarian', to: 'check'},
+            {type: 'include', from: 'borrow', to: 'check'},
+            {type: 'extend', from: 'fine', to: 'borrow'},
+        ],
+    },
+    'uml-class-blank': empty('class'),
+    'uml-usecase-blank': empty('usecase'),
 };
 
 /**

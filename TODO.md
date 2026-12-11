@@ -7,6 +7,9 @@
 
 ## Otvoreno
 
-- `qtype_projectlab` je sakriven u banci pitanja do faze A (`menu_name()` vraća prazan string): ukloniti to kada
-  dobije provere `uml_match` i `uml_errors`.
-- Prikaz dijagrama slučajeva upotrebe (faza A).
+- Crtež koji učenik napravi na stranici (`data-mode="edit"`) se ne čuva na serveru; čuvanje rada dolazi uz timski rad
+  (faza H) ili ranije, ako zatreba.
+- Na telefonu traka sa alatima zauzima skoro ceo ekran iznad platna: skupiti je u padajuće menije ili jedan red koji se
+  prevlači.
+- Na dijagramu slučajeva upotrebe oznaka «extend» dodiruje vrh strelice kada je veza kratka.
+- Obrazac pitanja i pregled još nisu provereni u ručno pokrenutom kvizu (samo u pregledu pitanja iz banke).

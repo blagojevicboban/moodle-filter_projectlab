@@ -277,5 +277,43 @@
   "errors": [
    "element_parent"
   ]
+ },
+ {
+  "raw": "{\"schema\":\"projectlab-uml-v1\",\"kind\":\"usecase\",\"elements\":[{\"id\":\"s\",\"type\":\"system\",\"name\":\"S\",\"w\":100,\"h\":10000}],\"relations\":[]}",
+  "errors": []
+ },
+ {
+  "raw": "{\"schema\":\"projectlab-uml-v1\",\"kind\":\"usecase\",\"elements\":[{\"id\":\"s\",\"type\":\"system\",\"name\":\"S\",\"w\":99}],\"relations\":[]}",
+  "errors": [
+   "element_position"
+  ]
+ },
+ {
+  "raw": "{\"schema\":\"projectlab-uml-v1\",\"kind\":\"usecase\",\"elements\":[{\"id\":\"s\",\"type\":\"system\",\"name\":\"S\",\"h\":10001}],\"relations\":[]}",
+  "errors": [
+   "element_position"
+  ]
+ },
+ {
+  "raw": "{\"schema\":\"projectlab-uml-v1\",\"kind\":\"class\",\"elements\":[{\"id\":\"a\",\"type\":\"class\",\"name\":\"A\",\"w\":200}],\"relations\":[]}",
+  "errors": [
+   "element_position"
+  ]
+ },
+ {
+  "raw": "{\"schema\":\"projectlab-uml-v1\",\"kind\":\"class\",\"elements\":[{\"id\":\"a\",\"type\":\"class\",\"name\":\"A\"}],\"relations\":[],\"meta\":{\"forbidden\":[\"A\"]}}",
+  "errors": []
+ },
+ {
+  "raw": "{\"schema\":\"projectlab-uml-v1\",\"kind\":\"class\",\"elements\":[{\"id\":\"a\",\"type\":\"class\",\"name\":\"A\"}],\"relations\":[],\"meta\":{\"forbidden\":\"A\"}}",
+  "errors": [
+   "meta"
+  ]
+ },
+ {
+  "raw": "{\"schema\":\"projectlab-uml-v1\",\"kind\":\"class\",\"elements\":[{\"id\":\"a\",\"type\":\"class\",\"name\":\"A\"}],\"relations\":[],\"meta\":{\"forbidden\":[1]}}",
+  "errors": [
+   "meta"
+  ]
  }
 ]
