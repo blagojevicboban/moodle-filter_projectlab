@@ -319,6 +319,8 @@ start met. `fraction = max(0, m - k) / n`, times 1000.
 | `projectlab-doc-v1` | `story` | `story`, `criteria`, `rules?: {scenarios?, terms?}` |
 | `projectlab-evm-v1` | `evm` | `bac`, `periods: [{name, pv, ev?, ac?}]` (cumulative), `method?`, `ask?`, `answer?` |
 | `projectlab-quality-v1` | `pareto`, `control` | `causes: [{name, count}]`, `vital?`; `samples: [integers]`, `decimals?`, `limits?: {center, sigma}` |
+| `projectlab-risk-v1` | `risk`, `montecarlo` | `risks: [{name, p, i, prob?, cost?}]`; `activities` (as in a plan), `runs?`, `deadline?`; both `ask?`, `answer?` |
+| `projectlab-procure-v1` | `makebuy`, `vendors` | `quantity`, `make: {fixed, unit}`, `buy: {fixed, unit}`; `criteria: [{name, weight}]`, `vendors: [{name, scores}]`; both `ask?`, `answer?` |
 
 All may have `meta.title` and an integer `seed` (0 to 2^32 - 1). The limits are `LIMITS` in the code.
 
@@ -396,6 +398,47 @@ be saved.
   minus 3 sigma. A sample is a signal when it is outside the limits (strictly), and when it is one of 7 or more in a row
   that are all above or all below the centre (a sample on the centre breaks a run).
 
-## 19. Not defined yet
+## 19. Risks (`process/risk`)
 
-Written with the phase that needs them: risk and Monte Carlo (F).
+A risk has a probability `p` and an impact `i` from 1 to 5. The **score** is `p * i`; the **level** is `low` up to 4,
+`medium` up to 12 and `high` above. `prob` (percent, 0 to 100) and `cost` (whole money, negative for an opportunity)
+are given together or not at all; the **expected monetary value** is `round(cost * prob / 100)` (half goes up, as in
+section 2) and the **total** is the sum of the values (not defined when no risk has one). The **top** risk is the place
+(from 1) of the highest score; of equal scores the greater value wins (a risk without a value is below one with it),
+then the earlier one. The matrix has the impact in rows (5 at the top) and the probability in columns, each cell
+coloured by the level of its score and listing the risks in it.
+
+## 20. Monte Carlo (`process/risk`)
+
+The `activities` are those of a schedule (section 8, without resources and calendar, at most 50). Each run draws a
+duration for every activity with `optimistic`, `likely` and `pessimistic` (`a`, `c`, `b`) and then works out the
+duration of the project as in section 9; an activity with only a duration is not drawn. A draw takes one number from
+the generator of section 3 (`int(0, W - 1)` with `W` the sum of the weights) and walks through the days from `a`: the
+weight of day `v` is `(v - a + 1) * (b - c + 1)` up to `c` and `(b - v + 1) * (c - a + 1)` above it. An activity with
+`a = b` is not drawn. The activities are drawn in the order of the list, run after run, with `seed` (1 when
+missing); `runs` is 1000 when missing (10 to 2000). The result is the sorted durations: `pNN` is the one at place
+`ceil(NN * runs / 100)` (from 1), `chance` is `round(100 * count(duration <= deadline) / runs)` (not defined without a
+deadline), `base` the duration with the expected durations of section 9, and the histogram lists each duration with
+its count.
+
+## 21. Procurement (`process/procure`)
+
+- **Make or buy.** A way costs `fixed + unit * quantity`; `best` is `make`, `buy` or `equal`. With `num` the fixed cost of
+  making minus that of buying and `den` the unit cost of buying minus that of making (both negated when `den < 0`),
+  the **break-even** quantity is `ceil(num / den)`; it is not defined for `den = 0` or `num < 0`.
+- **Weighted matrix.** Each vendor (or other choice) is rated 0 to 10 for every criterion; its total is the sum of
+  `weight * rating`. `best` is the place of the first with the most points and `tied` lists all that have as many.
+
+## 22. Marking risks and procurement (`process/check`)
+
+The student starts without `answer`. Every asked value is checked, and `fraction = ratio(right, checks)`, where a
+check is one value of one risk or vendor: for `risk` the scores and levels (equal), the values within 1, the total
+within the number of values, and `top` (equal); for `montecarlo` `chance` within 1 and the others equal; for `makebuy`
+the costs and `breakeven` equal and `best` the same word; for `vendors` each total equal and `best` any of `tied`.
+Values that are not defined are not asked. A list in an answer is by the order of the risks or vendors, with `null`
+for what is not filled in. `ask` defaults to every value of the kind. The result also names the asked keys and those
+that were wrong.
+
+## 23. Not defined yet
+
+Written with the phase that needs them: documents (G).

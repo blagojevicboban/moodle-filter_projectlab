@@ -3,7 +3,7 @@
 // edits the sample question and repeats the editor on a phone with touch, with a screenshot of each.
 // Usage: MOODLE_USER=admin MOODLE_PASS=... node cdp-projectlab.mjs <page> <preview> <edit form> <output folder>
 //     [<wbs preview> <cpm preview> <schedule preview> <schedule edit form>
-//     [<cards preview> <sprint preview> <story preview> <sprint edit form> <earned value preview>]]
+//     [<cards preview> <sprint preview> <story preview> <sprint edit form> <earned value preview> <risk preview>]]
 // The URLs are the lines projectlabtest.php prints; with the further four each, plans and processes are tried too.
 // BROWSER names the Chrome or Edge executable (default: Edge on Windows).
 import {spawn} from 'node:child_process';
@@ -12,7 +12,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 const [url, preview, editform, out, wbsview, cpmview, ganttview, ganttform, cardsview, scrumview, storyview, scrumform,
-    evmview] =
+    evmview, riskview] =
     process.argv.slice(2);
 const {MOODLE_USER, MOODLE_PASS} = process.env;
 if (!url || !preview || !editform || !out || !MOODLE_USER || !MOODLE_PASS) {
@@ -287,6 +287,58 @@ const processes = async() => {
         'control chart: a point outside the limits and a run of seven are signalled');
     await screenshot('control.png');
 
+    // Risks, a Monte Carlo run, make or buy and a weighted matrix on the page.
+    const [risk, carlo, makebuy, vendors] = [18, 19, 20, 21].map(exercise);
+    await centre(risk, 0.5, 0);
+    check(await count(`${risk} .filter-projectlab-matrix td[class*="projectlab-level"]`) === 25,
+        'risk: the matrix has 25 cells');
+    const scores = [12, 12, 4, 10, 6, 6];
+    const levels = ['medium', 'medium', 'low', 'medium', 'medium', 'medium'];
+    const values = [6000, 7500, 800, 6000, 1200, -3000];
+    for (let i = 0; i < 6; i++) {
+        await type(`${risk} [data-key="score-${i}"]`, scores[i]);
+        await type(`${risk} [data-key="level-${i}"]`, levels[i]);
+        await type(`${risk} [data-key="emv-${i}"]`, values[i]);
+    }
+    await type(`${risk} [data-key="ans-total"]`, '18500');
+    await type(`${risk} [data-key="ans-top"]`, '2');
+    await tap(`${risk} [data-action="check"]`);
+    await sleep(500);
+    check(await count(`${risk} .projectlab-ok`) === 5, 'risk: right values are all marked right');
+    await type(`${risk} [data-key="score-0"]`, '1');
+    await tap(`${risk} [data-action="check"]`);
+    await sleep(500);
+    check(await count(`${risk} .projectlab-no`) === 1, 'risk: a wrong score is marked wrong');
+    await screenshot('risk.png');
+    await centre(carlo, 0.5, 0);
+    check(await count(`${carlo} svg.filter-projectlab-chart rect.projectlab-bar`) >= 15 &&
+        await count(`${carlo} svg.filter-projectlab-chart .projectlab-limit`) === 1,
+        'montecarlo: the histogram has its bars and the deadline');
+    for (const [key, value] of [['chance', '45'], ['p80', '28'], ['p90', '30']]) {
+        await type(`${carlo} [data-key="ans-${key}"]`, value);
+    }
+    await tap(`${carlo} [data-action="check"]`);
+    await sleep(500);
+    check(await count(`${carlo} .projectlab-ok`) === 3, 'montecarlo: the values read from the run are right');
+    await screenshot('montecarlo.png');
+    await centre(makebuy, 0.5, 0);
+    for (const [key, value] of [['make', '40000'], ['buy', '38000'], ['best', 'buy'], ['breakeven', '431']]) {
+        await type(`${makebuy} [data-key="ans-${key}"]`, value);
+    }
+    await tap(`${makebuy} [data-action="check"]`);
+    await sleep(500);
+    check(await count(`${makebuy} .projectlab-ok`) === 4, 'makebuy: right values are all marked right');
+    await screenshot('makebuy.png');
+    await centre(vendors, 0.5, 0);
+    for (const [i, total] of [93, 94, 89].entries()) {
+        await type(`${vendors} [data-key="totals-${i}"]`, total);
+    }
+    await type(`${vendors} [data-key="ans-best"]`, '2');
+    await tap(`${vendors} [data-action="check"]`);
+    await sleep(500);
+    check(await count(`${vendors} .projectlab-ok`) === 2, 'vendors: the weighted scores and the best choice are right');
+    await screenshot('vendors.png');
+
     await goto(cardsview);
     await waitFor(`document.querySelectorAll('.filter-projectlab-process select').length === 3`, 'the cards question');
     for (let i = 0; i < 3; i++) {
@@ -348,6 +400,20 @@ const processes = async() => {
         await screenshot('evm-question.png');
         await finish('evm question');
         await screenshot('evm-review.png');
+    }
+
+    if (riskview) {
+        await goto(riskview);
+        await waitFor(`!!document.querySelector('.filter-projectlab-process [data-field="ans"]')`, 'the risk question');
+        check(!(await evaluate('document.body.innerHTML')).includes('"answer":{'), 'risk question: the solution is not sent');
+        for (const [i, [score, value]] of [[12, 6000], [12, 7500], [4, 800]].entries()) {
+            await type(`.filter-projectlab-process [data-key="score-${i}"]`, score);
+            await type(`.filter-projectlab-process [data-key="emv-${i}"]`, value);
+        }
+        await type('.filter-projectlab-process [data-key="ans-top"]', '2');
+        await screenshot('risk-question.png');
+        await finish('risk question');
+        await screenshot('risk-review.png');
     }
 };
 

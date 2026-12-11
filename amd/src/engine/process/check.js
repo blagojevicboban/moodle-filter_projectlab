@@ -14,7 +14,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Marking of the process exercises order_sort, scrum_sim, doc_lint and evm, and what a student gets of an exercise.
+ * Marking of the process exercises order_sort, scrum_sim, doc_lint, evm and risk, and what a student gets of an exercise.
  *
  * The rules are in docs/SEMANTICS.md; the PHP copy is qtype_projectlab\local\engine\process_check. Pure functions.
  *
@@ -28,7 +28,9 @@ import {createPrng} from '../prng';
 import {simulate} from './scrum';
 import {lint} from './lint';
 import {compute, RATIOS} from './evm';
-import {EVM_WORDS} from './model';
+import {EVM_WORDS, ASK_OF_KIND} from './model';
+import {assess, simulate as simulateRisk} from './risk';
+import {makeBuy, rate} from './procure';
 
 // Length of the longest run, not necessarily side by side, that goes up.
 const rising = (numbers) => {
@@ -142,6 +144,86 @@ export const gradeEvm = (reference, answer) => {
     return {fraction: asked.length ? ratio(right, asked.length) : 0, right, total: asked.length, wrong};
 };
 
+
+// The marking of a list of single checks: [key, right] pairs; the keys that were wrong are named once each.
+const tally = (checks) => {
+    const wrong = [];
+    checks.forEach(([key, right]) => {
+        if (!right && !wrong.includes(key)) {
+            wrong.push(key);
+        }
+    });
+    const right = checks.filter(([, ok]) => ok).length;
+    return {fraction: checks.length ? ratio(right, checks.length) : 0, right, total: checks.length, wrong,
+        keys: Array.from(new Set(checks.map(([key]) => key)))};
+};
+
+// A whole number within a distance of the right one.
+const within = (value, right, limit = 0) => Number.isInteger(value) && Math.abs(value - right) <= limit;
+
+const riskChecks = (reference, given) => {
+    const result = assess(reference);
+    const keys = (reference.ask || ASK_OF_KIND.risk).filter((key) => (key !== 'emv' && key !== 'total') ||
+        result.total !== null);
+    const checks = [];
+    keys.forEach((key) => {
+        if (key === 'total') {
+            checks.push([key, within(given.total, result.total, result.rows.filter((r) => r.emv !== null).length)]);
+        } else if (key === 'top') {
+            checks.push([key, given.top === result.top]);
+        } else {
+            // The value of each risk; a rounded money value may be one off.
+            result.rows.forEach((row, i) => {
+                if (row[key] !== null) {
+                    checks.push([key, key === 'level' ? given.level?.[i] === row.level
+                        : within(given[key]?.[i], row[key], key === 'emv' ? 1 : 0)]);
+                }
+            });
+        }
+    });
+    return checks;
+};
+
+const monteCarloChecks = (reference, given) => {
+    const result = simulateRisk(reference);
+    const keys = (reference.ask || ASK_OF_KIND.montecarlo).filter((key) => result[key] !== null);
+    return keys.map((key) => [key, within(given[key], result[key], key === 'chance' ? 1 : 0)]);
+};
+
+const makeBuyChecks = (reference, given) => {
+    const result = makeBuy(reference);
+    const keys = (reference.ask || ASK_OF_KIND.makebuy).filter((key) => result[key] !== null);
+    return keys.map((key) => [key, key === 'best' ? given.best === result.best : within(given[key], result[key])]);
+};
+
+const vendorChecks = (reference, given) => {
+    const result = rate(reference);
+    const checks = [];
+    (reference.ask || ASK_OF_KIND.vendors).forEach((key) => {
+        if (key === 'best') {
+            checks.push([key, result.tied.includes(given.best)]);
+        } else {
+            result.totals.forEach((total, i) => checks.push([key, within(given.totals?.[i], total)]));
+        }
+    });
+    return checks;
+};
+
+const RISK_CHECKS = {risk: riskChecks, montecarlo: monteCarloChecks, makebuy: makeBuyChecks, vendors: vendorChecks};
+
+/**
+ * Mark the numbers a student worked out in an exercise of risk or procurement: a risk register (scores, levels,
+ * expected values, the highest risk), a Monte Carlo run (chance of meeting the deadline, percentiles), make or buy and
+ * the weighted score of vendors. Each asked number counts the same; the money of a risk may be one off, the total
+ * as many off as there are values, and the chance one percent.
+ *
+ * @param {Object} reference a risk, montecarlo, makebuy or vendors model with `ask`
+ * @param {Object} answer a model of the same kind with `answer`
+ * @returns {{fraction: number, right: number, total: number, wrong: string[], keys: string[]}} wrong: the keys that
+ *      were not right; keys: all the keys that were asked
+ */
+export const gradeRisk = (reference, answer) => tally(RISK_CHECKS[reference.kind](reference, answer.answer || {}));
+
 /**
  * What a student starts an exercise with: shuffled cards without categories, a sprint without a plan, an empty story.
  *
@@ -160,7 +242,7 @@ export const startOf = (model) => {
         start.cards = shuffled.map((text) => ({text}));
     } else if (model.kind === 'scrum') {
         delete start.plans;
-    } else if (model.kind === 'evm') {
+    } else if (model.kind in RISK_CHECKS || model.kind === 'evm') {
         delete start.answer;
     } else if (model.kind === 'story') {
         start.story = '';

@@ -21,13 +21,18 @@
  * "block US1 sprint 1 day 3 for 2", "absence Name sprint 1 day 2 for 1", "add US4 sprint 1 day 5",
  * "goal 150", "must US1 US2" and "solution US1 US3". Earned value: "bac 100000", "method typical", "ask cv sv cpi" and
  * "Name; pv; ev; ac" for each period (ev and ac left out of the periods after the status date). Pareto: "Cause: count"
- * and "vital 800". Control chart: "samples 4 5 6", "decimals 1" and "limits center sigma". Lines starting with # are
- * skipped.
+ * and "vital 800". Control chart: "samples 4 5 6", "decimals 1" and "limits center sigma". Risks: "Name; p; i" or
+ * "Name; p; i; probability %; cost" and "ask score level". Monte Carlo: "runs 1000", "deadline 30", "seed 7" and
+ * "A | Name | 2 4 8 | B, C SS+1" for each activity (one number is a duration, three are optimistic, likely and
+ * pessimistic). Make or buy: "quantity 100", "make fixed unit" and "buy fixed unit". Vendors: "criterion Name; weight"
+ * and "vendor Name; rating rating ...". Lines starting with # are skipped.
  *
  * @module     filter_projectlab/engine/process/text
  * @copyright  2026 Boban Blagojević
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
+import {formatLinks, parseLinks} from '../plan/model';
 
 const lines = (text) => String(text).split('\n').map((l) => l.trim()).filter((l) => l !== '' && l[0] !== '#');
 
@@ -247,8 +252,133 @@ const readControl = (text, model) => {
     return lines(text).every(read) ? result : null;
 };
 
-const WRITERS = {scrum: scrumText, evm: evmText, pareto: paretoText, control: controlText};
-const READERS = {scrum: readScrum, evm: readEvm, pareto: readPareto, control: readControl};
+
+const riskText = (model) => {
+    const out = model.risks.map((r) => [r.name, r.p, r.i, r.prob, r.cost].filter((v) => v !== undefined).join('; '));
+    return (model.ask ? out.concat(`ask ${model.ask.join(' ')}`) : out).join('\n');
+};
+
+const readRisk = (text, model) => {
+    const result = head(model, {risks: []});
+    const read = (line) => {
+        if (line.startsWith('ask ')) {
+            result.ask = line.split(/\s+/).slice(1);
+            return true;
+        }
+        const parts = line.split(';').map((part) => part.trim());
+        const name = parts.shift();
+        const values = parts.map((part) => (/^-?\d{1,10}$/.test(part) ? Number(part) : NaN));
+        if (name === '' || (values.length !== 2 && values.length !== 4) || values.some(Number.isNaN)) {
+            return false;
+        }
+        result.risks.push({name, p: values[0], i: values[1], ...(values.length === 4 ? {prob: values[2], cost: values[3]} : {})});
+        return true;
+    };
+    return lines(text).every(read) ? result : null;
+};
+
+const monteCarloText = (model) => {
+    const out = [];
+    ['runs', 'deadline', 'seed'].filter((key) => model[key] !== undefined).forEach((key) => out.push(`${key} ${model[key]}`));
+    if (model.ask) {
+        out.push(`ask ${model.ask.join(' ')}`);
+    }
+    model.activities.forEach((a) => out.push([a.id, a.name,
+        a.duration === undefined ? `${a.optimistic} ${a.likely} ${a.pessimistic}` : a.duration,
+        formatLinks(a.after)].join(' | ')));
+    return out.join('\n');
+};
+
+const readMonteCarlo = (text, model) => {
+    const result = head(model, {activities: []});
+    const read = (line) => {
+        const setting = /^(runs|deadline|seed)\s+(\d{1,10})$/.exec(line);
+        if (setting) {
+            result[setting[1]] = Number(setting[2]);
+            return true;
+        }
+        if (line.startsWith('ask ')) {
+            result.ask = line.split(/\s+/).slice(1);
+            return true;
+        }
+        const parts = line.split('|').map((part) => part.trim());
+        const numbers = (parts[2] || '').split(/\s+/);
+        if (parts.length < 3 || parts.length > 4 || parts[0] === '' || parts[1] === '' ||
+                !(numbers.length === 1 || numbers.length === 3) || !numbers.every((n) => /^\d{1,4}$/.test(n))) {
+            return false;
+        }
+        const after = parseLinks(parts[3] || '');
+        if (after === null) {
+            return false;
+        }
+        const [first, second, third] = numbers.map(Number);
+        result.activities.push({id: parts[0], name: parts[1],
+            ...(numbers.length === 1 ? {duration: first} : {optimistic: first, likely: second, pessimistic: third}),
+            ...(after.length ? {after} : {})});
+        return true;
+    };
+    return lines(text).every(read) ? result : null;
+};
+
+const makeBuyText = (model) => {
+    const out = [`quantity ${model.quantity}`, `make ${model.make.fixed} ${model.make.unit}`,
+        `buy ${model.buy.fixed} ${model.buy.unit}`];
+    return (model.ask ? out.concat(`ask ${model.ask.join(' ')}`) : out).join('\n');
+};
+
+const readMakeBuy = (text, model) => {
+    const result = head(model, {});
+    const read = (line) => {
+        let match = /^quantity\s+(\d{1,10})$/.exec(line);
+        if (match) {
+            result.quantity = Number(match[1]);
+            return true;
+        }
+        match = /^(make|buy)\s+(\d{1,10})\s+(\d{1,10})$/.exec(line);
+        if (match) {
+            result[match[1]] = {fixed: Number(match[2]), unit: Number(match[3])};
+            return true;
+        }
+        if (line.startsWith('ask ')) {
+            result.ask = line.split(/\s+/).slice(1);
+            return true;
+        }
+        return false;
+    };
+    return lines(text).every(read) ? result : null;
+};
+
+const vendorsText = (model) => {
+    const out = model.criteria.map((c) => `criterion ${c.name}; ${c.weight}`)
+        .concat(model.vendors.map((v) => `vendor ${v.name}; ${v.scores.join(' ')}`));
+    return (model.ask ? out.concat(`ask ${model.ask.join(' ')}`) : out).join('\n');
+};
+
+const readVendors = (text, model) => {
+    const result = head(model, {criteria: [], vendors: []});
+    const read = (line) => {
+        const match = /^(criterion|vendor)\s+([^;]+);\s*(.+)$/.exec(line);
+        if (match && match[1] === 'criterion' && /^\d{1,4}$/.test(match[3].trim())) {
+            result.criteria.push({name: match[2].trim(), weight: Number(match[3])});
+            return true;
+        }
+        if (match && match[1] === 'vendor' && /^\d{1,4}(\s+\d{1,4})*$/.test(match[3].trim())) {
+            result.vendors.push({name: match[2].trim(), scores: match[3].trim().split(/\s+/).map(Number)});
+            return true;
+        }
+        if (line.startsWith('ask ')) {
+            result.ask = line.split(/\s+/).slice(1);
+            return true;
+        }
+        return false;
+    };
+    return lines(text).every(read) ? result : null;
+};
+
+const WRITERS = {scrum: scrumText, evm: evmText, pareto: paretoText, control: controlText, risk: riskText,
+    montecarlo: monteCarloText, makebuy: makeBuyText, vendors: vendorsText};
+const READERS = {scrum: readScrum, evm: readEvm, pareto: readPareto, control: readControl, risk: readRisk,
+    montecarlo: readMonteCarlo, makebuy: readMakeBuy, vendors: readVendors};
 
 /**
  * @param {Object} model cards, scrum, evm, pareto or control

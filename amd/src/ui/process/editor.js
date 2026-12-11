@@ -14,8 +14,8 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * The process exercises: cards to order or sort, a Scrum sprint, a Kanban board, a user story, earned value and the
- * Pareto and control charts of quality. Four modes:
+ * The process exercises: cards to order or sort, a Scrum sprint, a Kanban board, a user story, earned value, the
+ * Pareto and control charts of quality, risks, a Monte Carlo run and procurement. Four modes:
  *
  * - view: the model as it is, nothing to change;
  * - practice: the exercise is tried on the page and checks itself;
@@ -29,18 +29,25 @@
 
 import Templates from 'core/templates';
 import {getString, getStrings} from 'core/str';
-import {validate, EVM_KEYS, EVM_WORDS, LIMITS} from '../../engine/process/model';
+import {validate, EVM_KEYS, EVM_WORDS, LIMITS, ASK_OF_KIND, LEVELS, BEST_WORDS} from '../../engine/process/model';
 import {toText, fromText} from '../../engine/process/text';
 import {simulate} from '../../engine/process/scrum';
 import {run} from '../../engine/process/kanban';
 import {lint} from '../../engine/process/lint';
 import {compute, statusOf, curves, RATIOS} from '../../engine/process/evm';
 import {pareto, control, VITAL} from '../../engine/process/quality';
-import {gradeCards, gradeScrum, gradeEvm, startOf} from '../../engine/process/check';
+import {gradeCards, gradeScrum, gradeEvm, gradeRisk, startOf} from '../../engine/process/check';
+import {assess, matrix, levelOf, simulate as monteCarlo} from '../../engine/process/risk';
+import {makeBuy, rate} from '../../engine/process/procure';
+import {formatLinks} from '../../engine/plan/model';
 import {formatFixed, parseFixed} from '../../engine/fixed';
-import {drawBurndown, drawFlow, drawScurve, drawPareto, drawControl} from './charts';
+import {drawBurndown, drawFlow, drawScurve, drawPareto, drawControl, drawHistogram} from './charts';
 
 const component = 'filter_projectlab';
+
+// The exercises of risk and procurement: the prefix of the names of their values, and the lists in an answer.
+const FAMILY = {risk: 'risk', montecarlo: 'mc', makebuy: 'mb', vendors: 'vendor'};
+const LISTS = ['score', 'level', 'emv', 'totals'];
 
 const KEYS = ['proc_burndown', 'proc_flow', 'proc_check_role', 'proc_check_goal', 'proc_check_benefit',
     'proc_check_scenarios', 'proc_check_form', 'proc_check_terms', 'proc_met_capacity', 'proc_met_commitment',
@@ -50,6 +57,10 @@ const KEYS = ['proc_burndown', 'proc_flow', 'proc_check_role', 'proc_check_goal'
     ['evm_pv', 'evm_ev', 'evm_ac', 'evm_bac', 'evm_scurve', 'evm_method_typical', 'evm_method_atypical',
         'evm_method_combined', 'quality_pareto_chart', 'quality_control_chart', 'quality_center', 'quality_sigma',
         'quality_ucl', 'quality_lcl', 'quality_limits', 'quality_runs'],
+    Object.entries(ASK_OF_KIND).flatMap(([kind, keys]) => keys.map((key) => `${FAMILY[kind]}_${key}`)),
+    LEVELS.map((word) => `risk_word_${word}`),
+    BEST_WORDS.map((word) => `mb_word_${word}`),
+    ['mc_chance_unit'],
 );
 
 // The values an earned value exercise asks for unless it says which.
@@ -83,6 +94,7 @@ class ProcessEditor {
         this.plans = [];
         this.days = 0;
         this.result = null;
+        this.sim = null;
     }
 
     get kind() {
@@ -128,6 +140,18 @@ class ProcessEditor {
 
     template() {
         return this.kind === 'order' || this.kind === 'sort' ? 'cards' : this.kind;
+    }
+
+    // The name of a value that a risk or procurement exercise asks for.
+    valueName(key) {
+        return this.names[`${FAMILY[this.kind]}_${key}`];
+    }
+
+    // The fields for the scalar values asked; a word or the place of one of the rows is chosen from a list.
+    askedFields(keys, choices) {
+        const given = this.state.answer || {};
+        return keys.map((key) => ({key, label: this.valueName(key), isword: key in choices, value: given[key] ?? '',
+            options: (choices[key] || []).map((option) => ({...option, selected: given[key] === option.value}))}));
     }
 
     context() {
@@ -257,6 +281,81 @@ class ProcessEditor {
         return {facts, signals: list.length > 0, list};
     }
 
+
+    riskContext(mode) {
+        const model = this.model;
+        const result = assess(model);
+        const keys = (model.ask || ASK_OF_KIND.risk).filter((key) => (key !== 'emv' && key !== 'total') || result.total !== null);
+        const view = mode === 'view';
+        const given = this.state.answer || {};
+        const rows = model.risks.map((r, index) => ({index, number: index + 1, name: r.name, p: r.p, i: r.i, prob: r.prob ?? '',
+            cost: r.cost ?? '', score: result.rows[index].score, level: result.rows[index].level,
+            levelname: this.names[`risk_word_${result.rows[index].level}`], emv: result.rows[index].emv ?? '',
+            given_score: given.score?.[index] ?? '', given_emv: given.emv?.[index] ?? '',
+            options: LEVELS.map((value) => ({value, label: this.names[`risk_word_${value}`],
+                selected: given.level?.[index] === value}))}));
+        const cells = matrix(model);
+        const grid = [5, 4, 3, 2, 1].map((impact) => ({impact, cells: [1, 2, 3, 4, 5].map((p) => ({
+            level: levelOf(p * impact),
+            risks: cells[impact - 1][p - 1].join(', ')}))}));
+        const scalar = keys.filter((key) => key === 'total' || key === 'top');
+        const choices = {top: model.risks.map((r, i) => ({value: i + 1, label: `${i + 1}. ${r.name}`}))};
+        const money = result.total !== null;
+        return {rows, grid, columns: [1, 2, 3, 4, 5], money,
+            askscore: keys.includes('score'), asklevel: keys.includes('level'), askemv: money && keys.includes('emv'),
+            showscore: view || keys.includes('score'), showlevel: view || keys.includes('level'),
+            showemv: money && (view || keys.includes('emv')),
+            total: result.total === null ? '' : String(result.total),
+            top: `${result.top}. ${model.risks[result.top - 1].name}`,
+            asked: this.askedFields(scalar, choices)};
+    }
+
+    montecarloContext(mode) {
+        const model = this.model;
+        this.sim = this.sim || monteCarlo(model);
+        const sim = this.sim;
+        const view = mode === 'view';
+        const activities = model.activities.map((a) => ({id: a.id, name: a.name,
+            estimate: a.duration === undefined ? `${a.optimistic} / ${a.likely} / ${a.pessimistic}` : String(a.duration),
+            after: formatLinks(a.after)}));
+        let sofar = 0;
+        const counts = sim.histogram.map((h) => {
+            sofar += h.count;
+            return {duration: h.duration, count: h.count, cumulative: `${formatFixed(Math.round(sofar * 1000 / sim.runs), 1)} %`};
+        });
+        const keys = (model.ask || ASK_OF_KIND.montecarlo).filter((key) => sim[key] !== null);
+        const results = ASK_OF_KIND.montecarlo.filter((key) => sim[key] !== null).map((key) => ({label: this.valueName(key),
+            value: key === 'chance' ? `${sim[key]} ${this.names.mc_chance_unit}` : String(sim[key])}));
+        return {runs: sim.runs, deadline: model.deadline ?? '', activities, counts, results: view ? results : [],
+            asked: this.askedFields(keys, {})};
+    }
+
+    makebuyContext(mode) {
+        const model = this.model;
+        const result = makeBuy(model);
+        const keys = (model.ask || ASK_OF_KIND.makebuy).filter((key) => result[key] !== null);
+        const word = (value) => this.names[`mb_word_${value}`];
+        const results = ASK_OF_KIND.makebuy.filter((key) => result[key] !== null).map((key) => ({label: this.valueName(key),
+            value: key === 'best' ? word(result.best) : String(result[key])}));
+        const choices = {best: BEST_WORDS.map((value) => ({value, label: word(value)}))};
+        return {quantity: model.quantity, results: mode === 'view' ? results : [],
+            ways: [{name: this.names.mb_word_make, ...model.make}, {name: this.names.mb_word_buy, ...model.buy}],
+            asked: this.askedFields(keys, choices)};
+    }
+
+    vendorsContext(mode) {
+        const model = this.model;
+        const result = rate(model);
+        const keys = model.ask || ASK_OF_KIND.vendors;
+        const given = this.state.answer || {};
+        const vendors = model.vendors.map((v, index) => ({index, name: v.name, scores: v.scores.map((score) => ({score})),
+            total: result.totals[index], given: given.totals?.[index] ?? ''}));
+        const choices = {best: model.vendors.map((v, i) => ({value: i + 1, label: v.name}))};
+        return {criteria: model.criteria, vendors, asktotals: keys.includes('totals') && mode !== 'view',
+            best: result.tied.map((i) => model.vendors[i - 1].name).join(', '),
+            asked: this.askedFields(keys.filter((key) => key === 'best'), choices)};
+    }
+
     storyContext() {
         const rules = this.model.rules || {};
         return {story: this.state.story || '', criteria: this.state.criteria || '', scenarios: rules.scenarios || 1};
@@ -268,6 +367,11 @@ class ProcessEditor {
             const {names} = this;
             scurve.replaceChildren(drawScurve(curves(this.model), [names.evm_pv, names.evm_ev, names.evm_ac],
                 names.evm_scurve));
+        }
+        const histogram = this.region('histogram');
+        if (histogram) {
+            const sim = this.sim || monteCarlo(this.model);
+            histogram.replaceChildren(drawHistogram(sim.histogram, this.model.deadline, this.names.mc_histogram));
         }
         const chart = this.region('chart');
         if (chart && this.kind === 'pareto') {
@@ -300,6 +404,8 @@ class ProcessEditor {
             if (result.vague.length) {
                 line(false, await getString('proc_vague', component, result.vague.join(', ')));
             }
+        } else if (this.kind in FAMILY && this.result) {
+            this.result.keys.forEach((key) => line(!this.result.wrong.includes(key), this.valueName(key)));
         } else if (this.kind === 'evm' && this.result) {
             const values = compute(this.model);
             (this.model.ask || ASKED).filter((key) => values[key] !== null)
@@ -358,7 +464,8 @@ class ProcessEditor {
             this.plan = this.plan.filter((other) => other !== id);
             this.planChanged();
         } else if (action === 'check') {
-            this.result = this.kind === 'evm' ? gradeEvm(this.model, this.state) : gradeCards(this.model, this.state);
+            this.result = this.kind in FAMILY ? gradeRisk(this.model, this.state)
+                : (this.kind === 'evm' ? gradeEvm(this.model, this.state) : gradeCards(this.model, this.state));
         } else if (action === 'runsprint') {
             this.plans.push(this.plan.slice());
             // The goal belongs to the first sprint.
@@ -390,6 +497,8 @@ class ProcessEditor {
             column.wip = Math.max(0, Math.min(50, Math.trunc(Number(field.value)) || 0));
         } else if (name === 'evm') {
             this.setAnswer(field.dataset.id, field.value);
+        } else if (name === 'ans') {
+            this.setValue(field.dataset.id, Number(field.dataset.index), field.value);
         } else if (name === 'source') {
             this.readSource(field.value);
             return;
@@ -406,6 +515,52 @@ class ProcessEditor {
             : parseFixed(text, RATIOS.includes(key) ? 3 : 0);
         const answer = {...this.state.answer};
         if (value === null || (!word && Math.abs(value) > LIMITS.answer)) {
+            delete answer[key];
+        } else {
+            answer[key] = value;
+        }
+        this.state.answer = answer;
+        this.result = null;
+        this.emit();
+    }
+
+
+    // The range of a number a student can give for a value of risk or procurement.
+    rangeOf(key) {
+        const money = LIMITS.answer;
+        if (key === 'score') {
+            return [0, 25];
+        }
+        if (key === 'top' || (key === 'best' && this.kind === 'vendors')) {
+            return [1, key === 'top' ? LIMITS.risks : LIMITS.vendors];
+        }
+        return this.kind === 'risk' && (key === 'emv' || key === 'total') ? [-money, money] : [0, money];
+    }
+
+    // What a student typed or chose for a value of risk or procurement; what is not a number or a word is taken away.
+    setValue(key, index, text) {
+        const words = {level: LEVELS, best: this.kind === 'makebuy' ? BEST_WORDS : null}[key];
+        let value = null;
+        if (words) {
+            value = words.includes(text) ? text : null;
+        } else {
+            const [low, high] = this.rangeOf(key);
+            const number = parseFixed(text, 0);
+            value = number !== null && number >= low && number <= high ? number : null;
+        }
+        const answer = {...this.state.answer};
+        if (LISTS.includes(key)) {
+            const list = (answer[key] || []).slice();
+            while (list.length <= index) {
+                list.push(null);
+            }
+            list[index] = value;
+            if (list.every((v) => v === null)) {
+                delete answer[key];
+            } else {
+                answer[key] = list;
+            }
+        } else if (value === null) {
             delete answer[key];
         } else {
             answer[key] = value;

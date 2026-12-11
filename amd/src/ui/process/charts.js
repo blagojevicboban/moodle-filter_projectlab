@@ -15,7 +15,7 @@
 
 /**
  * The charts of the process exercises: the burndown of a sprint, the cumulative flow of a Kanban board, the S-curve of
- * earned value, a Pareto chart and a control chart.
+ * earned value, a Pareto chart, a control chart and the histogram of a Monte Carlo run.
  *
  * @module     filter_projectlab/ui/process/charts
  * @copyright  2026 Boban Blagojević
@@ -190,5 +190,36 @@ export const drawControl = (data, samples, label) => {
         svg.append(node('circle', {'class': `projectlab-point${signal ? ' projectlab-signal' : ''}`, cx: x(i), cy: y(value),
             r: signal ? 4 : 2.5}));
     });
+    return svg;
+};
+
+/**
+ * The durations of a Monte Carlo run as bars, those that end by the deadline marked, with the deadline as a line.
+ *
+ * @param {{duration: number, count: number}[]} histogram the result of simulate(), from the shortest duration
+ * @param {number|undefined} deadline
+ * @param {string} label accessible name
+ * @returns {SVGElement}
+ */
+export const drawHistogram = (histogram, deadline, label) => {
+    const first = histogram[0].duration;
+    const last = histogram.at(-1).duration;
+    const places = last - first + 1;
+    const counts = new Map(histogram.map((h) => [h.duration, h.count]));
+    const top = Math.max(1, ...histogram.map((h) => h.count));
+    const {svg, y} = plane(label, places, 0, top, [first, last]);
+    const width = (WIDTH - LEFT - 8) / places;
+    for (let duration = first; duration <= last; duration++) {
+        const count = counts.get(duration) || 0;
+        const met = deadline !== undefined && duration <= deadline;
+        const bar = node('rect', {'class': `projectlab-bar${met ? ' projectlab-vital' : ''}`,
+            x: LEFT + width * (duration - first) + 1, y: y(count), width: Math.max(1, width - 2), height: y(0) - y(count)});
+        bar.append(node('title', {}, `${duration}: ${count}`));
+        svg.append(bar);
+    }
+    if (deadline !== undefined) {
+        const at = LEFT + width * Math.max(0, Math.min(places, deadline - first + 1));
+        svg.append(node('path', {'class': 'projectlab-ideal projectlab-limit', d: `M${at} ${TOP}V${y(0)}`}));
+    }
     return svg;
 };

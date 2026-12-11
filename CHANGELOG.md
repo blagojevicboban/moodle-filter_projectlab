@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.0 (not released)
+
+- Risks: a register with probability and impact from 1 to 5, the score and level (low, medium, high), the 5 by 5 matrix, the expected monetary value of each risk and the total, and the highest risk; a student works out the values the teacher asks for.
+- Monte Carlo simulation of a schedule with three-point estimates (triangular, whole days, the same result for the same seed): the histogram of the project durations, the chance of meeting the deadline and the durations that 50, 80 and 90 percent of the runs do not exceed.
+- Procurement: make or buy (cost of both ways, the cheaper one, the break-even quantity) and a weighted matrix of vendors; the same matrix chooses a life cycle model.
+- New formats `projectlab-risk-v1` and `projectlab-procure-v1`, written as text by the teacher.
+- Presets: `risk-library`, `risk-blank`, `montecarlo-library`, `makebuy-library`, `vendors-library`, `vendors-models` and cards on responses to a risk and on types of contract.
+
 ## 0.6.0 (not released)
 
 - Earned value: a table of cumulative planned value, earned value and actual cost by period, the S-curve, and CV, SV, CPI, SPI, EAC (three methods), ETC, VAC, TCPI with the cost and schedule status; a student works out the values the teacher asks for and checks them.

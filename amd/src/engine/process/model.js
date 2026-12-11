@@ -16,7 +16,8 @@
 /**
  * The formats of the process exercises: cards to order or sort (projectlab-cards-v1), a Scrum team and backlog
  * (projectlab-scrum-v1), a Kanban board (projectlab-kanban-v1), a user story (projectlab-doc-v1), earned value
- * (projectlab-evm-v1) and the quality charts Pareto and control (projectlab-quality-v1).
+ * (projectlab-evm-v1), the quality charts Pareto and control (projectlab-quality-v1), risks and the Monte Carlo
+ * simulation of a schedule (projectlab-risk-v1) and procurement (projectlab-procure-v1).
  *
  * The rules are in docs/SEMANTICS.md; the PHP copy is qtype_projectlab\local\engine\process_model. Pure functions.
  *
@@ -25,16 +26,29 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+import {validate as validatePlan, SCHEMA as PLAN_SCHEMA} from '../plan/model';
+
 export const CARDS = 'projectlab-cards-v1';
 export const SCRUM = 'projectlab-scrum-v1';
 export const KANBAN = 'projectlab-kanban-v1';
 export const DOC = 'projectlab-doc-v1';
 export const EVM = 'projectlab-evm-v1';
 export const QUALITY = 'projectlab-quality-v1';
+export const RISK = 'projectlab-risk-v1';
+export const PROCURE = 'projectlab-procure-v1';
 
 /** Schema of every kind. */
 export const SCHEMA_OF_KIND = {order: CARDS, sort: CARDS, scrum: SCRUM, kanban: KANBAN, story: DOC, evm: EVM,
-    pareto: QUALITY, control: QUALITY};
+    pareto: QUALITY, control: QUALITY, risk: RISK, montecarlo: RISK, makebuy: PROCURE, vendors: PROCURE};
+
+/** The values the exercises of risk and procurement can ask for. */
+export const RISK_KEYS = ['score', 'level', 'emv', 'total', 'top'];
+export const MC_KEYS = ['chance', 'p50', 'p80', 'p90', 'base'];
+export const MAKEBUY_KEYS = ['make', 'buy', 'best', 'breakeven'];
+export const VENDOR_KEYS = ['totals', 'best'];
+export const ASK_OF_KIND = {risk: RISK_KEYS, montecarlo: MC_KEYS, makebuy: MAKEBUY_KEYS, vendors: VENDOR_KEYS};
+export const LEVELS = ['low', 'medium', 'high'];
+export const BEST_WORDS = ['make', 'buy', 'equal'];
 
 /** The values an earned value exercise can ask for; the last two are words. */
 export const EVM_KEYS = ['cv', 'sv', 'cpi', 'spi', 'eac', 'etc', 'vac', 'tcpi', 'coststatus', 'timestatus'];
@@ -47,7 +61,8 @@ export const LIMITS = {bytes: 131072, cards: 60, card: 200, categories: 12, name
     items: 100, events: 50, sprints: 10, days: 20, perday: 50, points: 100, value: 1000, capacity: 1000, spread: 20,
     columns: 8, wip: 50, workers: 20, work: 100, board: 200, scenarios: 10, terms: 20, seed: 4294967295,
     periods: 24, money: 1000000000, answer: 1000000000000, causes: 20, count: 1000000, samples: 60, sample: 1000000,
-    decimals: 3};
+    decimals: 3, risks: 30, scale: 5, percent: 100, runs: 2000, deadline: 9999, mcactivities: 50, quantity: 1000000,
+    unit: 1000000, criteria: 10, vendors: 10, weight: 100, rating: 10};
 
 const ID = /^[A-Za-z0-9_-]{1,32}$/;
 const BLANK = /^[ \t\r\n]*$/;
@@ -204,8 +219,102 @@ const checkQuality = (model, errors) => {
     }
 };
 
+
+// A list of ints, or nulls for what is not filled in yet.
+const isFilled = (list, max, min, top) => isList(list, max, (v) => v === null || isInt(v, min, top));
+
+const checkRisk = (model, errors) => {
+    const risk = (r) => isObject(r) && isName(r.name) && isInt(r.p, 1, LIMITS.scale) && isInt(r.i, 1, LIMITS.scale) &&
+        isOptionalInt(r.prob, 0, LIMITS.percent) && isOptionalInt(r.cost, -LIMITS.money, LIMITS.money) &&
+        (r.prob === undefined) === (r.cost === undefined);
+    if (!isList(model.risks, LIMITS.risks, risk) || !model.risks.length || !unique(model.risks.map((r) => r.name))) {
+        errors.add('risks');
+    }
+    const count = Array.isArray(model.risks) ? model.risks.length : 0;
+    if (model.ask !== undefined &&
+            !(isList(model.ask, RISK_KEYS.length, (k) => RISK_KEYS.includes(k)) && unique(model.ask))) {
+        errors.add('ask');
+    }
+    const answer = model.answer;
+    const good = isObject(answer) && Object.keys(answer).every((key) => RISK_KEYS.includes(key)) &&
+        (answer.score === undefined || isFilled(answer.score, count, 0, 25)) &&
+        (answer.level === undefined || isList(answer.level, count, (v) => v === null || LEVELS.includes(v))) &&
+        (answer.emv === undefined || isFilled(answer.emv, count, -LIMITS.answer, LIMITS.answer)) &&
+        isOptionalInt(answer.total, -LIMITS.answer, LIMITS.answer) && isOptionalInt(answer.top, 1, LIMITS.risks);
+    if (answer !== undefined && !good) {
+        errors.add('answer');
+    }
+};
+
+const checkMonteCarlo = (model, errors) => {
+    const activities = Array.isArray(model.activities) ? model.activities : [];
+    const plan = validatePlan({schema: PLAN_SCHEMA, kind: 'schedule', activities, resources: []});
+    if (!plan.ok || !activities.length || activities.length > LIMITS.mcactivities) {
+        errors.add('activities');
+    }
+    if (!isOptionalInt(model.runs, 10, LIMITS.runs)) {
+        errors.add('runs');
+    }
+    if (!isOptionalInt(model.deadline, 1, LIMITS.deadline)) {
+        errors.add('deadline');
+    }
+    if (model.ask !== undefined && !(isList(model.ask, MC_KEYS.length, (k) => MC_KEYS.includes(k)) && unique(model.ask))) {
+        errors.add('ask');
+    }
+    const answer = model.answer;
+    if (answer !== undefined && !(isObject(answer) && Object.entries(answer)
+        .every(([key, v]) => MC_KEYS.includes(key) && isInt(v, 0, LIMITS.answer)))) {
+        errors.add('answer');
+    }
+};
+
+const checkMakeBuy = (model, errors) => {
+    const side = (s) => isObject(s) && isInt(s.fixed, 0, LIMITS.money) && isInt(s.unit, 0, LIMITS.unit);
+    if (!side(model.make) || !side(model.buy) || !isInt(model.quantity, 1, LIMITS.quantity)) {
+        errors.add('makebuy');
+    }
+    if (model.ask !== undefined &&
+            !(isList(model.ask, MAKEBUY_KEYS.length, (k) => MAKEBUY_KEYS.includes(k)) && unique(model.ask))) {
+        errors.add('ask');
+    }
+    const answer = model.answer;
+    const value = ([key, v]) => MAKEBUY_KEYS.includes(key) &&
+        (key === 'best' ? BEST_WORDS.includes(v) : isInt(v, 0, LIMITS.answer));
+    if (answer !== undefined && !(isObject(answer) && Object.entries(answer).every(value))) {
+        errors.add('answer');
+    }
+};
+
+const checkVendors = (model, errors) => {
+    const criterion = (c) => isObject(c) && isName(c.name) && isInt(c.weight, 1, LIMITS.weight);
+    const criteria = isList(model.criteria, LIMITS.criteria, criterion) && model.criteria.length >= 2 &&
+        unique(model.criteria.map((c) => c.name));
+    if (!criteria) {
+        errors.add('criteria');
+    }
+    const width = criteria ? model.criteria.length : 0;
+    const vendor = (v) => isObject(v) && isName(v.name) && isList(v.scores, width, (n) => isInt(n, 0, LIMITS.rating)) &&
+        v.scores.length === width;
+    if (!isList(model.vendors, LIMITS.vendors, vendor) || model.vendors.length < 2 ||
+            !unique(model.vendors.map((v) => v.name))) {
+        errors.add('vendors');
+    }
+    if (model.ask !== undefined &&
+            !(isList(model.ask, VENDOR_KEYS.length, (k) => VENDOR_KEYS.includes(k)) && unique(model.ask))) {
+        errors.add('ask');
+    }
+    const answer = model.answer;
+    const count = Array.isArray(model.vendors) ? model.vendors.length : 0;
+    if (answer !== undefined && !(isObject(answer) && Object.keys(answer).every((key) => VENDOR_KEYS.includes(key)) &&
+            (answer.totals === undefined || isFilled(answer.totals, count, 0, LIMITS.answer)) &&
+            isOptionalInt(answer.best, 1, LIMITS.vendors))) {
+        errors.add('answer');
+    }
+};
+
 const CHECKS = {order: checkCards, sort: checkCards, scrum: checkScrum, kanban: checkKanban, story: checkDoc,
-    evm: checkEvm, pareto: checkQuality, control: checkQuality};
+    evm: checkEvm, pareto: checkQuality, control: checkQuality, risk: checkRisk, montecarlo: checkMonteCarlo,
+    makebuy: checkMakeBuy, vendors: checkVendors};
 
 /**
  * Validate a process model.
@@ -291,6 +400,19 @@ export const blank = (kind) => {
     }
     if (kind === 'control') {
         return {...head, samples: [0, 0, 0, 0, 0]};
+    }
+    if (kind === 'risk') {
+        return {...head, risks: [{name: 'Risk 1', p: 3, i: 3}]};
+    }
+    if (kind === 'montecarlo') {
+        return {...head, activities: [{id: 'A', name: 'Activity', optimistic: 2, likely: 4, pessimistic: 8}]};
+    }
+    if (kind === 'makebuy') {
+        return {...head, quantity: 100, make: {fixed: 10000, unit: 20}, buy: {fixed: 0, unit: 60}};
+    }
+    if (kind === 'vendors') {
+        return {...head, criteria: [{name: 'Price', weight: 5}, {name: 'Quality', weight: 3}],
+            vendors: [{name: 'Vendor A', scores: [3, 3]}, {name: 'Vendor B', scores: [3, 3]}]};
     }
     return {...head, story: '', criteria: ''};
 };

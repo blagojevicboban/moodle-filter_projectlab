@@ -27,13 +27,15 @@ import {toText, fromText} from '../../amd/src/engine/process/text.js';
 import {simulate} from '../../amd/src/engine/process/scrum.js';
 import {run} from '../../amd/src/engine/process/kanban.js';
 import {lint} from '../../amd/src/engine/process/lint.js';
-import {gradeCards, gradeScrum, gradeDoc, gradeEvm, startOf} from '../../amd/src/engine/process/check.js';
+import {gradeCards, gradeScrum, gradeDoc, gradeEvm, gradeRisk, startOf} from '../../amd/src/engine/process/check.js';
 import {compute, curves, statusOf} from '../../amd/src/engine/process/evm.js';
 import {pareto, control} from '../../amd/src/engine/process/quality.js';
+import {assess, matrix, levelOf, simulate as monteCarlo} from '../../amd/src/engine/process/risk.js';
+import {makeBuy, rate} from '../../amd/src/engine/process/procure.js';
 import {PRESETS} from '../../amd/src/presets.js';
 import {processVectors} from '../fixtures/process-cases.mjs';
 
-const process_ = Object.entries(PRESETS).filter(([name]) => /^(cards|scrum|kanban|story|evm|pareto|control)-/.test(name));
+const process_ = Object.entries(PRESETS).filter(([name]) => /^(cards|scrum|kanban|story|evm|pareto|control|risk|montecarlo|makebuy|vendors)-/.test(name));
 
 test('every process preset and blank model is valid', () => {
     assert.ok(process_.length >= 11);
@@ -186,4 +188,96 @@ test('a control chart signals a point outside the limits and a run of seven on o
 test('the vectors for PHP are up to date', () => {
     const stored = fs.readFileSync(new URL('../fixtures/process-vectors.json', import.meta.url), 'utf8');
     assert.deepEqual(JSON.parse(stored), JSON.parse(JSON.stringify(processVectors())));
+});
+
+test('risks: score, level, expected value, total and the highest risk', () => {
+    const result = assess(PRESETS['risk-library']);
+    assert.deepEqual(result.rows.map((r) => r.score), [12, 12, 4, 10, 6, 6]);
+    assert.deepEqual(result.rows.map((r) => r.level), ['medium', 'medium', 'low', 'medium', 'medium', 'medium']);
+    assert.deepEqual(result.rows.map((r) => r.emv), [6000, 7500, 800, 6000, 1200, -3000]);
+    assert.equal(result.total, 18500);
+    // The same score: the greater value wins.
+    assert.equal(result.top, 2);
+    assert.deepEqual([4, 5, 12, 13, 25].map(levelOf), ['low', 'medium', 'medium', 'high', 'high']);
+    assert.equal(matrix(PRESETS['risk-library'])[3][2].join(), '1');
+    const bare = assess({risks: [{name: 'A', p: 1, i: 1}, {name: 'B', p: 1, i: 1}]});
+    assert.equal(bare.total, null);
+    assert.equal(bare.top, 1);
+    // A half of the money goes up: 15 % of 10 is 1.5.
+    assert.equal(assess({risks: [{name: 'A', p: 1, i: 1, prob: 15, cost: 10}]}).rows[0].emv, 2);
+});
+
+test('the Monte Carlo run is the same every time and ordered', () => {
+    const model = PRESETS['montecarlo-library'];
+    const one = monteCarlo(model);
+    assert.deepEqual(monteCarlo(model), one);
+    assert.equal(one.base, 23);
+    assert.ok(one.p50 <= one.p80 && one.p80 <= one.p90);
+    assert.equal(one.histogram.reduce((all, h) => all + h.count, 0), one.runs);
+    assert.ok(one.histogram.every((h, i, all) => !i || all[i - 1].duration < h.duration));
+    assert.ok(monteCarlo({...model, seed: 8}).p50 > 0);
+    assert.equal(monteCarlo({...model, deadline: 1000}).chance, 100);
+    assert.equal(monteCarlo({...model, deadline: 1}).chance, 0);
+    assert.equal(monteCarlo({...model, deadline: undefined}).chance, null);
+    // Without three estimates nothing is drawn and every run is the plan.
+    const fixed = monteCarlo({runs: 20, activities: [{id: 'A', name: 'A', duration: 4}]});
+    assert.deepEqual(fixed.histogram, [{duration: 4, count: 20}]);
+});
+
+test('make or buy and the weighted score of vendors', () => {
+    const result = makeBuy(PRESETS['makebuy-library']);
+    assert.deepEqual(result, {make: 40000, buy: 38000, best: 'buy', breakeven: 431});
+    assert.equal(makeBuy({...PRESETS['makebuy-library'], quantity: 500}).best, 'make');
+    assert.equal(makeBuy({quantity: 1, make: {fixed: 1, unit: 1}, buy: {fixed: 1, unit: 1}}).best, 'equal');
+    assert.equal(makeBuy({quantity: 1, make: {fixed: 5, unit: 1}, buy: {fixed: 1, unit: 1}}).breakeven, null);
+    assert.equal(makeBuy({quantity: 1, make: {fixed: 0, unit: 9}, buy: {fixed: 10, unit: 1}}).breakeven, 2);
+    assert.deepEqual(rate(PRESETS['vendors-library']), {totals: [93, 94, 89], best: 2, tied: [2]});
+    const tie = rate({criteria: [{name: 'A', weight: 1}, {name: 'B', weight: 1}],
+        vendors: [{name: 'X', scores: [1, 2]}, {name: 'Y', scores: [2, 1]}]});
+    assert.deepEqual([tie.best, tie.tied], [1, [1, 2]]);
+});
+
+test('risk and procurement exercises are marked by each asked number', () => {
+    const risk = {...PRESETS['risk-library'], ask: ['score', 'emv', 'top']};
+    const right = {score: [12, 12, 4, 10, 6, 6], emv: [6000, 7500, 800, 6000, 1200, -3000], top: 2};
+    assert.deepEqual(gradeRisk(risk, {answer: right}),
+        {fraction: 1000, right: 13, total: 13, wrong: [], keys: ['score', 'emv', 'top']});
+    const off = gradeRisk(risk, {answer: {...right, emv: [6001, 7500, 802, 6000, 1200, null], top: 1}});
+    assert.deepEqual([off.right, off.total, off.wrong], [10, 13, ['emv', 'top']]);
+    assert.equal(gradeRisk(risk, {}).fraction, 0);
+    const total = {...PRESETS['risk-library'], ask: ['total', 'level']};
+    assert.equal(gradeRisk(total, {answer: {total: 18503, level: ['medium', 'medium', 'low', 'medium', 'medium', 'medium']}}).fraction,
+        1000);
+    assert.equal(gradeRisk(total, {answer: {total: 18507}}).right, 0);
+    const mc = PRESETS['montecarlo-library'];
+    const run = monteCarlo(mc);
+    assert.equal(gradeRisk(mc, {answer: {chance: run.chance + 1, p80: run.p80, p90: run.p90}}).fraction, 1000);
+    assert.deepEqual(gradeRisk(mc, {answer: {chance: run.chance + 2, p80: run.p80 + 1, p90: run.p90}}).wrong, ['chance', 'p80']);
+    const buy = PRESETS['makebuy-library'];
+    assert.equal(gradeRisk({...buy, ask: ['make', 'buy', 'best', 'breakeven']}, {answer: {make: 40000, buy: 38000, best: 'buy',
+        breakeven: 431}}).fraction, 1000);
+    assert.deepEqual(gradeRisk(buy, {answer: {make: 40001, best: 'make'}}).wrong, ['make', 'buy', 'best', 'breakeven']);
+    const vendors = PRESETS['vendors-library'];
+    assert.equal(gradeRisk(vendors, {answer: {totals: [93, 94, 89], best: 2}}).fraction, 1000);
+    assert.deepEqual(gradeRisk(vendors, {answer: {totals: [93, 94], best: 1}}).wrong, ['totals', 'best']);
+    // Without an answer the start has none and the full exercise is not given away.
+    ['risk-library', 'montecarlo-library', 'makebuy-library', 'vendors-library'].forEach((name) => {
+        const model = {...PRESETS[name], answer: {chance: 1}};
+        assert.equal(startOf(model).answer, undefined, name);
+        assert.ok(gradeRisk(PRESETS[name], startOf(model)).fraction < 1000, name);
+    });
+});
+
+test('the text of risk and procurement exercises reads back as the same model', () => {
+    ['risk-library', 'risk-blank', 'montecarlo-library', 'makebuy-library', 'vendors-library', 'vendors-models'].forEach((name) => {
+        const model = PRESETS[name];
+        const back = fromText(toText(model), model);
+        assert.deepEqual(back, model, name);
+        assert.deepEqual(validate(back).errors, [], name);
+    });
+    assert.equal(fromText('Risk; 3', PRESETS['risk-library']), null);
+    assert.equal(fromText('A | B', PRESETS['montecarlo-library']), null);
+    assert.equal(fromText('make 5', PRESETS['makebuy-library']), null);
+    assert.equal(fromText('vendor X; a b', PRESETS['vendors-library']), null);
+    assert.deepEqual(validate(fromText('A | One | 2 4 8\nB | Two | 3 | A SS+1', PRESETS['montecarlo-library'])).errors, []);
 });

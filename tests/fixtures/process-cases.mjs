@@ -24,12 +24,14 @@ import {createPrng} from '../../amd/src/engine/prng.js';
 import {parseProcess} from '../../amd/src/engine/process/model.js';
 import {simulate} from '../../amd/src/engine/process/scrum.js';
 import {normalize} from '../../amd/src/engine/process/lint.js';
-import {gradeCards, gradeScrum, gradeDoc, gradeEvm, startOf} from '../../amd/src/engine/process/check.js';
+import {gradeCards, gradeScrum, gradeDoc, gradeEvm, gradeRisk, startOf} from '../../amd/src/engine/process/check.js';
 import {compute} from '../../amd/src/engine/process/evm.js';
-import {EVM_KEYS, EVM_WORDS} from '../../amd/src/engine/process/model.js';
+import {EVM_KEYS, EVM_WORDS, RISK_KEYS, MC_KEYS, MAKEBUY_KEYS, VENDOR_KEYS} from '../../amd/src/engine/process/model.js';
+import {assess, simulate as monteCarlo} from '../../amd/src/engine/process/risk.js';
+import {makeBuy, rate} from '../../amd/src/engine/process/procure.js';
 import {PRESETS} from '../../amd/src/presets.js';
 
-const presets = Object.values(PRESETS).filter((m) => /cards|scrum|kanban|doc|evm/.test(m.schema));
+const presets = Object.values(PRESETS).filter((m) => /cards|scrum|kanban|doc|evm|risk|procure/.test(m.schema));
 
 const invalid = () => {
     const order = PRESETS['cards-waterfall'];
@@ -38,6 +40,10 @@ const invalid = () => {
     const kanban = PRESETS['kanban-library'];
     const story = PRESETS['story-library'];
     const evm = PRESETS['evm-library'];
+    const risk = PRESETS['risk-library'];
+    const mc = PRESETS['montecarlo-library'];
+    const makebuy = PRESETS['makebuy-library'];
+    const vendors = PRESETS['vendors-library'];
     const item = {id: 'a', name: 'A', points: 1};
     const event = {type: 'block', sprint: 1, day: 1, item: 'US1'};
     return [
@@ -69,6 +75,33 @@ const invalid = () => {
         {...evm, method: 'other'}, {...evm, method: null}, {...evm, answer: []}, {...evm, answer: {nothing: 1}},
         {...evm, answer: {cv: 1.5}}, {...evm, answer: {cv: -5, cpi: 850, coststatus: 'over'}},
         {...evm, answer: {coststatus: 'late'}}, {...evm, answer: {cv: 1000000000001}}, {...evm, answer: {cpi: '1'}},
+        {...risk, risks: []}, {...risk, risks: {}}, {...risk, risks: [{name: 'A', p: 0, i: 1}]},
+        {...risk, risks: [{name: 'A', p: 1, i: 6}]}, {...risk, risks: [{name: 'A', p: 1.5, i: 1}]},
+        {...risk, risks: [{name: 'A', p: 1, i: 1, prob: 101, cost: 1}]}, {...risk, risks: [{name: 'A', p: 1, i: 1, prob: 5}]},
+        {...risk, risks: [{name: 'A', p: 1, i: 1, cost: 5}]}, {...risk, risks: [{name: ' ', p: 1, i: 1}]},
+        {...risk, risks: [{name: 'A', p: 1, i: 1}, {name: 'A', p: 2, i: 2}]},
+        {...risk, risks: Array.from({length: 31}, (_, i) => ({name: `R${i}`, p: 1, i: 1}))},
+        {...risk, ask: ['score', 'score']}, {...risk, ask: ['chance']}, {...risk, ask: []},
+        {...risk, answer: []}, {...risk, answer: {nothing: 1}}, {...risk, answer: {score: [1, 2, 3, 4, 5, 6, 7]}},
+        {...risk, answer: {score: [26]}}, {...risk, answer: {level: ['low', 'huge']}}, {...risk, answer: {top: 0}},
+        {...risk, answer: {score: [null, 12], level: [null, 'high'], emv: [null, -5], total: 3, top: 2}},
+        {...mc, activities: []}, {...mc, activities: {}}, {...mc, activities: [{id: 'A', name: 'A', optimistic: 5, likely: 3,
+            pessimistic: 9}]}, {...mc, activities: [{id: 'A', name: 'A', duration: 2, after: [{id: 'A'}]}]},
+        {...mc, activities: Array.from({length: 51}, (_, i) => ({id: `A${i}`, name: 'A', duration: 1}))},
+        {...mc, runs: 9}, {...mc, runs: 2001}, {...mc, runs: 1.5}, {...mc, deadline: 0}, {...mc, deadline: 10000},
+        {...mc, ask: ['p50', 'p50']}, {...mc, ask: ['cv']}, {...mc, answer: {chance: -1}}, {...mc, answer: {p80: 1.5}},
+        {...mc, answer: {nothing: 1}}, {...mc, answer: {chance: 30, p80: 25}},
+        {...makebuy, quantity: 0}, {...makebuy, quantity: 1000001}, {...makebuy, make: {fixed: -1, unit: 1}},
+        {...makebuy, make: {fixed: 1}}, {...makebuy, buy: null}, {...makebuy, buy: {fixed: 1, unit: 1000001}},
+        {...makebuy, ask: ['best', 'best']}, {...makebuy, ask: ['eac']}, {...makebuy, answer: {best: 'cheap'}},
+        {...makebuy, answer: {make: 1.5}}, {...makebuy, answer: {make: 5, best: 'equal', breakeven: 3}},
+        {...vendors, criteria: [{name: 'A', weight: 1}]}, {...vendors, criteria: [{name: 'A', weight: 0}, {name: 'B', weight: 1}]},
+        {...vendors, criteria: [{name: 'A', weight: 1}, {name: 'A', weight: 1}]}, {...vendors, vendors: vendors.vendors.slice(0, 1)},
+        {...vendors, vendors: [{name: 'A', scores: [1]}, {name: 'B', scores: [1]}]},
+        {...vendors, vendors: [{name: 'A', scores: [1, 2, 3, 11]}, {name: 'B', scores: [1, 2, 3, 4]}]},
+        {...vendors, vendors: [{name: 'A', scores: [1, 2, 3, 4]}, {name: 'A', scores: [1, 2, 3, 4]}]},
+        {...vendors, ask: ['totals', 'totals']}, {...vendors, ask: ['best', 'make']}, {...vendors, answer: {best: 0}},
+        {...vendors, answer: {totals: [1, 2, 3, 4]}}, {...vendors, answer: {totals: [null, 40], best: 2}},
     ];
 };
 
@@ -125,6 +158,81 @@ const randomEvm = (rng) => {
         grade: gradeEvm(model, {...model, answer})}))};
 };
 
+const pick = (rng, list) => list[rng.int(0, list.length - 1)];
+const subset = (rng, keys) => rng.shuffle(keys).slice(0, rng.int(1, keys.length));
+
+// The answers to try: the right one, one that is a little off, one that is far off and none.
+const graded = (model, right, near, far) => [right, near, far, {}].map((answer) => ({answer,
+    grade: gradeRisk(model, {...model, answer})}));
+
+const randomRisk = (rng) => {
+    const risks = Array.from({length: rng.int(1, 7)}, (_, i) => {
+        const risk = {name: `R${i}`, p: rng.int(1, 5), i: rng.int(1, 5)};
+        return rng.int(0, 3) ? {...risk, prob: rng.int(0, 100), cost: rng.int(-20000, 200000)} : risk;
+    });
+    const model = {schema: 'projectlab-risk-v1', kind: 'risk', risks, ask: subset(rng, RISK_KEYS)};
+    const result = assess(model);
+    const right = {score: result.rows.map((r) => r.score), level: result.rows.map((r) => r.level),
+        emv: result.rows.map((r) => r.emv), top: result.top};
+    if (result.total !== null) {
+        right.total = result.total;
+    }
+    const near = {...right, emv: right.emv.map((v) => (v === null ? v : v + rng.int(-1, 1))),
+        total: result.total === null ? undefined : result.total + rng.int(-2, 2), top: result.top};
+    const far = {score: right.score.map((v) => v + rng.int(-1, 1)), level: right.level.map(() => pick(rng, ['low', 'medium', 'high'])),
+        emv: right.emv.map((v) => (v === null ? v : v + rng.int(-500, 500))), total: rng.int(-100, 100),
+        top: rng.int(1, risks.length)};
+    return {model, result, answers: graded(model, right, near, far)};
+};
+
+const randomMonteCarlo = (rng) => {
+    const ids = [];
+    const activities = Array.from({length: rng.int(1, 6)}, (_, i) => {
+        const a = rng.int(0, 6);
+        const c = a + rng.int(0, 6);
+        const b = c + rng.int(0, 8);
+        const after = ids.filter(() => rng.int(0, 2) === 0).map((id) => ({id}));
+        ids.push(`A${i}`);
+        return {id: `A${i}`, name: `Activity ${i}`, ...(rng.int(0, 4) ? {optimistic: a, likely: c, pessimistic: b}
+            : {duration: c}), ...(after.length ? {after} : {})};
+    });
+    const model = {schema: 'projectlab-risk-v1', kind: 'montecarlo', seed: rng.int(0, 99999), runs: rng.int(10, 300),
+        activities, ask: subset(rng, MC_KEYS)};
+    if (rng.int(0, 3)) {
+        model.deadline = rng.int(1, 40);
+    }
+    const result = monteCarlo(model);
+    const right = Object.fromEntries(MC_KEYS.filter((key) => result[key] !== null).map((key) => [key, result[key]]));
+    const near = {...right, chance: (right.chance ?? 0) + rng.int(-1, 1)};
+    const far = Object.fromEntries(MC_KEYS.map((key) => [key, rng.int(0, 60)]));
+    return {model, result, answers: graded(model, right, near, far)};
+};
+
+const randomMakeBuy = (rng) => {
+    const model = {schema: 'projectlab-procure-v1', kind: 'makebuy', quantity: rng.int(1, 5000),
+        make: {fixed: rng.int(0, 50000), unit: rng.int(0, 200)}, buy: {fixed: rng.int(0, 50000), unit: rng.int(0, 200)},
+        ask: subset(rng, MAKEBUY_KEYS)};
+    const result = makeBuy(model);
+    const right = Object.fromEntries(MAKEBUY_KEYS.filter((key) => result[key] !== null).map((key) => [key, result[key]]));
+    const near = Object.fromEntries(Object.entries(right).map(([key, v]) => [key, key === 'best' ? v : v + rng.int(-1, 1)]));
+    const far = Object.fromEntries(MAKEBUY_KEYS.map((key) => [key, key === 'best' ? pick(rng, ['make', 'buy', 'equal'])
+        : rng.int(0, 90000)]));
+    return {model, result, answers: graded(model, right, near, far)};
+};
+
+const randomVendors = (rng) => {
+    const criteria = Array.from({length: rng.int(2, 5)}, (_, i) => ({name: `C${i}`, weight: rng.int(1, 10)}));
+    const vendors = Array.from({length: rng.int(2, 5)}, (_, i) => ({name: `V${i}`,
+        scores: criteria.map(() => rng.int(0, rng.int(0, 1) ? 10 : 2))}));
+    const model = {schema: 'projectlab-procure-v1', kind: 'vendors', criteria, vendors, ask: subset(rng, VENDOR_KEYS)};
+    const result = rate(model);
+    const right = {totals: result.totals, best: result.best};
+    const second = result.tied[result.tied.length - 1];
+    const near = {totals: result.totals.map((t) => t + rng.int(-1, 1)), best: second};
+    const far = {totals: result.totals.map(() => rng.int(0, 300)), best: rng.int(1, vendors.length)};
+    return {model, result, answers: graded(model, right, near, far)};
+};
+
 const STORIES = [
     ['', ''],
     ['As a member, I want to reserve a book, so that it waits for me.', 'Given a book\nWhen I reserve it\nThen I am queued'],
@@ -160,12 +268,16 @@ export const processVectors = () => {
         return answers.map((answer) => ({reference, answer, grade: gradeCards(reference, answer)}));
     });
     const evm = Array.from({length: 120}, () => randomEvm(rng));
+    const risk = Array.from({length: 60}, () => randomRisk(rng));
+    const montecarlo = Array.from({length: 40}, () => randomMonteCarlo(rng));
+    const makebuy = Array.from({length: 60}, () => randomMakeBuy(rng));
+    const vendors = Array.from({length: 60}, () => randomVendors(rng));
     const stories = STORIES.flatMap(([story, criteria]) => RULES.map((rules) => ({story, criteria, rules,
         grade: gradeDoc({rules}, {story, criteria})})));
     return {
         models: raws.map((raw) => ({raw, errors: parseProcess(raw).errors})),
         normalize: STORIES.flat().map((text) => [text, normalize(text)]),
         starts: presets.map((model) => ({model, start: startOf(model)})),
-        scrum, cards, stories, evm,
+        scrum, cards, stories, evm, risk, montecarlo, makebuy, vendors,
     };
 };

@@ -626,3 +626,44 @@
 .filter-projectlab-evm td.projectlab-status {
     font-weight: bold;
 }
+
+.filter-projectlab-risk input,
+.filter-projectlab-procure input,
+.filter-projectlab-montecarlo input {
+    max-width: 10rem;
+}
+
+.filter-projectlab-matrix {
+    border-collapse: separate;
+    border-spacing: 2px;
+}
+
+.filter-projectlab-matrix td,
+.filter-projectlab-matrix th {
+    min-width: 3rem;
+    height: 2.2rem;
+    text-align: center;
+    border-radius: 3px;
+    color: #1d2125;
+}
+
+.filter-projectlab-matrix .projectlab-level-low,
+.filter-projectlab-risk .projectlab-level-low {
+    background: #cfe8d5;
+}
+
+.filter-projectlab-matrix .projectlab-level-medium,
+.filter-projectlab-risk .projectlab-level-medium {
+    background: #f6e6a8;
+}
+
+.filter-projectlab-matrix .projectlab-level-high,
+.filter-projectlab-risk .projectlab-level-high {
+    background: #f1b7b2;
+}
+
+.filter-projectlab-risk .projectlab-level {
+    padding: 0.1rem 0.5rem;
+    border-radius: 3px;
+    color: #1d2125;
+}

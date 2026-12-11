@@ -1,0 +1,123 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template filter_projectlab/process_risk
+
+    A risk register with its matrix, and the numbers to work out.
+
+    @copyright  2026 Boban Blagojević
+    @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    Example context (json):
+    {"view": false, "practice": true, "money": true, "askscore": true, "asklevel": true, "askemv": true, "rows": [{"index": 0, "number": 1, "name": "Delay", "p": 3, "i": 4, "prob": 30, "cost": 20000, "score": 12, "level": "medium", "levelname": "Medium", "emv": 6000, "given_score": "", "given_emv": "", "options": [{"value": "low", "label": "Low", "selected": false}]}], "grid": [{"impact": 5, "cells": [{"level": "medium", "risks": "1"}]}], "columns": [1, 2, 3, 4, 5], "asked": [], "total": "18500", "top": "2. Delay"}
+}}
+<div class="filter-projectlab-risk">
+    <div class="table-responsive">
+        <table class="table table-sm w-auto">
+            <caption class="sr-only">{{#str}}risk_register, filter_projectlab{{/str}}</caption>
+            <thead>
+                <tr>
+                    <th scope="col">#</th>
+                    <th scope="col">{{#str}}risk_name, filter_projectlab{{/str}}</th>
+                    <th scope="col">{{#str}}risk_p, filter_projectlab{{/str}}</th>
+                    <th scope="col">{{#str}}risk_i, filter_projectlab{{/str}}</th>
+                    {{#money}}
+                    <th scope="col">{{#str}}risk_prob, filter_projectlab{{/str}}</th>
+                    <th scope="col">{{#str}}risk_cost, filter_projectlab{{/str}}</th>
+                    {{/money}}
+                    {{#showscore}}<th scope="col">{{#str}}risk_score, filter_projectlab{{/str}}</th>{{/showscore}}
+                    {{#showlevel}}<th scope="col">{{#str}}risk_level, filter_projectlab{{/str}}</th>{{/showlevel}}
+                    {{#showemv}}<th scope="col">{{#str}}risk_emv, filter_projectlab{{/str}}</th>{{/showemv}}
+                </tr>
+            </thead>
+            <tbody>
+                {{#rows}}
+                <tr>
+                    <th scope="row">{{number}}</th>
+                    <td>{{name}}</td>
+                    <td>{{p}}</td>
+                    <td>{{i}}</td>
+                    {{#money}}
+                    <td>{{prob}}</td>
+                    <td>{{cost}}</td>
+                    {{/money}}
+                    {{#view}}
+                    <td>{{score}}</td>
+                    <td><span class="projectlab-level projectlab-level-{{level}}">{{levelname}}</span></td>
+                    {{#money}}<td>{{emv}}</td>{{/money}}
+                    {{/view}}
+                    {{^view}}
+                    {{#askscore}}
+                    <td><input type="text" class="form-control form-control-sm" inputmode="numeric" autocomplete="off"
+                        aria-label="{{#str}}risk_score, filter_projectlab{{/str}} {{number}}" value="{{given_score}}"
+                        data-field="ans" data-id="score" data-index="{{index}}" data-key="score-{{index}}"></td>
+                    {{/askscore}}
+                    {{#asklevel}}
+                    <td>
+                        <select class="custom-select custom-select-sm"
+                            aria-label="{{#str}}risk_level, filter_projectlab{{/str}} {{number}}"
+                            data-field="ans" data-id="level" data-index="{{index}}" data-key="level-{{index}}">
+                            <option value="">{{#str}}proc_choose, filter_projectlab{{/str}}</option>
+                            {{#options}}
+                            <option value="{{value}}" {{#selected}}selected{{/selected}}>{{label}}</option>
+                            {{/options}}
+                        </select>
+                    </td>
+                    {{/asklevel}}
+                    {{#askemv}}
+                    {{#money}}
+                    <td><input type="text" class="form-control form-control-sm" inputmode="numeric" autocomplete="off"
+                        aria-label="{{#str}}risk_emv, filter_projectlab{{/str}} {{number}}" value="{{given_emv}}"
+                        data-field="ans" data-id="emv" data-index="{{index}}" data-key="emv-{{index}}"></td>
+                    {{/money}}
+                    {{/askemv}}
+                    {{/view}}
+                </tr>
+                {{/rows}}
+            </tbody>
+        </table>
+    </div>
+    <table class="filter-projectlab-matrix" role="grid">
+        <caption>{{#str}}risk_matrix, filter_projectlab{{/str}}</caption>
+        <tbody>
+            {{#grid}}
+            <tr>
+                <th scope="row">{{impact}}</th>
+                {{#cells}}<td class="projectlab-level-{{level}}">{{risks}}</td>{{/cells}}
+            </tr>
+            {{/grid}}
+            <tr>
+                <td></td>
+                {{#columns}}<th scope="col">{{.}}</th>{{/columns}}
+            </tr>
+        </tbody>
+    </table>
+    <p class="small">{{#str}}risk_axes, filter_projectlab{{/str}}</p>
+    {{#view}}
+    {{#total}}<p>{{#str}}risk_total, filter_projectlab{{/str}}: <strong>{{total}}</strong></p>{{/total}}
+    <p>{{#str}}risk_top, filter_projectlab{{/str}}: <strong>{{top}}</strong></p>
+    {{/view}}
+    {{^view}}
+    <p class="small">{{#str}}risk_hint, filter_projectlab{{/str}}</p>
+    {{> filter_projectlab/process_asked}}
+    {{/view}}
+    {{#practice}}
+    <button type="button" class="btn btn-primary btn-sm" data-action="check" data-key="check">{{#str}}proc_check, filter_projectlab{{/str}}</button>
+    <button type="button" class="btn btn-secondary btn-sm" data-action="reset" data-key="reset">{{#str}}proc_reset, filter_projectlab{{/str}}</button>
+    <div data-region="report" role="status"></div>
+    {{/practice}}
+</div>

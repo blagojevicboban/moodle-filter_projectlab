@@ -1,0 +1,70 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template filter_projectlab/process_vendors
+
+    A weighted matrix: the ratings of vendors (or of anything to choose among) by weighted criteria.
+
+    @copyright  2026 Boban Blagojević
+    @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    Example context (json):
+    {"view": false, "practice": true, "criteria": [{"name": "Price", "weight": 5}], "vendors": [{"index": 0, "name": "Alfa", "scores": [{"score": 8}], "total": 93, "given": ""}], "asktotals": true, "asked": [], "best": "Beta"}
+}}
+<div class="filter-projectlab-procure">
+    <div class="table-responsive">
+        <table class="table table-sm w-auto">
+            <caption class="sr-only">{{#str}}vendor_matrix, filter_projectlab{{/str}}</caption>
+            <thead>
+                <tr>
+                    <th scope="col"></th>
+                    {{#criteria}}<th scope="col">{{name}} <small>({{#str}}vendor_weight, filter_projectlab{{/str}} {{weight}})</small></th>{{/criteria}}
+                    {{#view}}<th scope="col">{{#str}}vendor_totals, filter_projectlab{{/str}}</th>{{/view}}
+                    {{^view}}{{#asktotals}}<th scope="col">{{#str}}vendor_totals, filter_projectlab{{/str}}</th>{{/asktotals}}{{/view}}
+                </tr>
+            </thead>
+            <tbody>
+                {{#vendors}}
+                <tr>
+                    <th scope="row">{{name}}</th>
+                    {{#scores}}<td>{{score}}</td>{{/scores}}
+                    {{#view}}<td>{{total}}</td>{{/view}}
+                    {{^view}}
+                    {{#asktotals}}
+                    <td><input type="text" class="form-control form-control-sm" inputmode="numeric" autocomplete="off"
+                        aria-label="{{#str}}vendor_totals, filter_projectlab{{/str}} {{name}}" value="{{given}}"
+                        data-field="ans" data-id="totals" data-index="{{index}}" data-key="totals-{{index}}"></td>
+                    {{/asktotals}}
+                    {{/view}}
+                </tr>
+                {{/vendors}}
+            </tbody>
+        </table>
+    </div>
+    {{#view}}
+    <p>{{#str}}vendor_best, filter_projectlab{{/str}}: <strong>{{best}}</strong></p>
+    {{/view}}
+    {{^view}}
+    <p class="small">{{#str}}vendor_hint, filter_projectlab{{/str}}</p>
+    {{> filter_projectlab/process_asked}}
+    {{/view}}
+    {{#practice}}
+    <button type="button" class="btn btn-primary btn-sm" data-action="check" data-key="check">{{#str}}proc_check, filter_projectlab{{/str}}</button>
+    <button type="button" class="btn btn-secondary btn-sm" data-action="reset" data-key="reset">{{#str}}proc_reset, filter_projectlab{{/str}}</button>
+    <div data-region="report" role="status"></div>
+    {{/practice}}
+</div>
