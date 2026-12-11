@@ -2,7 +2,7 @@
 
 UML diagrams and software project management for secondary vocational schools. ProjectLab is a family of three plugins: `filter_projectlab` (diagrams and calculations in the browser), `tiny_projectlab` (a TinyMCE button) and `qtype_projectlab` (quiz questions graded on the server).
 
-**Status: 0.4.0 alpha (phase C).** UML diagrams (class, use case, sequence, activity, component, deployment) with an editor, comparison with a correct diagram and code skeletons; project plans: work breakdown structure, critical path, network diagram, Gantt chart, resource load, three-point estimates and crashing.
+**Status: 0.5.0 alpha (phase D).** UML diagrams (class, use case, sequence, activity, component, deployment) with an editor, comparison with a correct diagram and code skeletons; project plans: work breakdown structure, critical path, network diagram, Gantt chart, resource load, three-point estimates and crashing; the development process: cards on life cycle models, roles and quality, a Scrum sprint simulation, a Kanban board and user stories.
 
 - `amd/src/engine/`: integer and fixed-point arithmetic, seeded random numbers, the formats of diagrams and plans, the critical path and the marking.
 - `amd/src/ui/`: the drawing and the editor. Choose a type and tap where it goes, tap two elements to join them, drag, pinch to zoom; undo and redo; everything also from the keyboard. A diagram can be saved as JSON, SVG or PNG and a JSON fragment added to another one.
@@ -14,7 +14,7 @@ UML diagrams and software project management for secondary vocational schools. P
 <div class="projectlab-embed" data-projectlab="1" data-preset="uml-class-library"></div>
 ```
 
-The presets are `uml-<kind>-library` (an example) and `uml-<kind>-blank`, where the kind is `class`, `usecase`, `sequence`, `activity`, `component` or `deployment`. Plans have the presets `wbs-library`, `schedule-library`, `wbs-blank` and `schedule-blank`. `data-config` can hold a whole `projectlab-uml-v1` diagram or `projectlab-plan-v1` plan instead of a preset name, `data-title` a title, and `data-mode="edit"` opens the diagram in the editor. What a student draws on a page is not saved on the server; use a quiz question for that.
+The presets are `uml-<kind>-library` (an example) and `uml-<kind>-blank`, where the kind is `class`, `usecase`, `sequence`, `activity`, `component` or `deployment`. Plans have the presets `wbs-library`, `schedule-library`, `wbs-blank` and `schedule-blank`. The process exercises have the presets `cards-waterfall`, `cards-vmodel`, `cards-models`, `cards-roles`, `cards-quality`, `cards-devops`, `cards-retro`, `scrum-library`, `kanban-library`, `story-library` and `story-blank`; without `data-mode="edit"` they show the solution, with it they are shuffled or empty and check themselves. Continuous integration is covered as the order of its stages only; running workflows belongs to ShellLab. `data-config` can hold a whole `projectlab-uml-v1` diagram `projectlab-plan-v1` plan or process exercise instead of a preset name, `data-title` a title, and `data-mode="edit"` opens the diagram in the editor. What a student draws on a page is not saved on the server; use a quiz question for that.
 
 ## Development
 

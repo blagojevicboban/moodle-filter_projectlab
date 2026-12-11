@@ -23,12 +23,21 @@
 
 import {parseModel} from './uml/model';
 import {parsePlan, SCHEMA as PLAN} from './plan/model';
+import {parseProcess, CARDS, SCRUM, KANBAN, DOC} from './process/model';
+
+const PROCESS = [CARDS, SCRUM, KANBAN, DOC];
 
 /**
  * @param {Object|null} model
  * @returns {boolean} is it a plan (a work breakdown structure or a schedule)?
  */
 export const isPlan = (model) => model?.schema === PLAN;
+
+/**
+ * @param {Object|null} model
+ * @returns {boolean} is it a process exercise (cards, Scrum, Kanban or a user story)?
+ */
+export const isProcess = (model) => PROCESS.includes(model?.schema);
 
 /**
  * Parse and validate by the schema the text names.
@@ -42,6 +51,9 @@ export const parseAny = (raw) => {
         schema = JSON.parse(raw)?.schema;
     } catch (e) {
         // The parser of diagrams reports it.
+    }
+    if (PROCESS.includes(schema)) {
+        return parseProcess(raw);
     }
     return schema === PLAN ? parsePlan(raw) : parseModel(raw);
 };

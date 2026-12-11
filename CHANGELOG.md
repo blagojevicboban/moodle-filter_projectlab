@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0 (not released)
+
+- Process exercises with ready presets: cards to put in order or into categories (life cycle models, V-model, roles, quality, DevOps, retrospective), a Scrum sprint with backlog, scripted events and burndown, a Kanban board with limits of work in progress and cumulative flow, a user story with acceptance criteria checked in English and Serbian.
+- New formats `projectlab-cards-v1`, `projectlab-scrum-v1`, `projectlab-kanban-v1` and `projectlab-doc-v1`.
+- Cards and sprints can be written as text.
+
 ## 0.4.0 (not released)
 
 - Plans in the new format `projectlab-plan-v1`: work breakdown structures and schedules, with ready and blank presets.

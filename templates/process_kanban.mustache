@@ -1,0 +1,54 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template filter_projectlab/process_kanban
+
+    A Kanban board with the limits of work in progress and the cumulative flow.
+
+    @copyright  2026 Boban Blagojević
+    @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    Example context (json):
+    {"practice": true, "day": 3, "done": 1, "cycle": "3.0", "columns": [{"colour": 1, "id": "doing", "name": "Doing", "wip": 2, "count": 1, "limited": true, "workers": 2, "cards": [{"id": "T1", "name": "Login", "left": 2, "since": 1}]}]}
+}}
+{{#practice}}
+<p>{{#str}}proc_day, filter_projectlab{{/str}}: {{day}}. {{#str}}proc_done, filter_projectlab{{/str}}: {{done}}. {{#str}}proc_cycle, filter_projectlab{{/str}}: {{cycle}}.</p>
+{{/practice}}
+<div class="filter-projectlab-board">
+    {{#columns}}
+    <div class="filter-projectlab-column">
+        <h4 class="h6"><span class="filter-projectlab-swatch projectlab-area-{{colour}}" aria-hidden="true"></span>{{name}} ({{count}})</h4>
+        {{#limited}}
+        <label class="small" for="{{uniqid}}-wip-{{id}}">{{#str}}proc_wip, filter_projectlab{{/str}}</label>
+        <input type="number" class="form-control form-control-sm" id="{{uniqid}}-wip-{{id}}" min="0" max="50"
+            value="{{wip}}" data-field="wip" data-id="{{id}}" data-key="wip-{{id}}" {{^practice}}disabled{{/practice}}>
+        <p class="small">{{#str}}proc_workers, filter_projectlab{{/str}}: {{workers}}</p>
+        {{/limited}}
+        <ul class="filter-projectlab-cards">
+            {{#cards}}
+            <li class="filter-projectlab-card"><span>{{name}}{{#left}} <small>({{left}})</small>{{/left}}</span></li>
+            {{/cards}}
+        </ul>
+    </div>
+    {{/columns}}
+</div>
+{{#practice}}
+<button type="button" class="btn btn-primary btn-sm" data-action="day" data-key="day">{{#str}}proc_nextday, filter_projectlab{{/str}}</button>
+<button type="button" class="btn btn-secondary btn-sm" data-action="week" data-key="week">{{#str}}proc_fivedays, filter_projectlab{{/str}}</button>
+<button type="button" class="btn btn-secondary btn-sm" data-action="reset" data-key="reset">{{#str}}proc_reset, filter_projectlab{{/str}}</button>
+<div data-region="flow"></div>
+{{/practice}}

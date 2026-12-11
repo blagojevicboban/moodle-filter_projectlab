@@ -28,14 +28,14 @@ export const LANGUAGES = {csharp: 'cs', java: 'java', python: 'py'};
 // The usual names of types in diagrams, by language: C#, Java, Python.
 const TYPES = {
     string: ['string', 'String', 'str'],
-    int: ['int', 'int', 'int'],
+    'int': ['int', 'int', 'int'],
     integer: ['int', 'int', 'int'],
-    boolean: ['bool', 'boolean', 'bool'],
+    'boolean': ['bool', 'boolean', 'bool'],
     bool: ['bool', 'boolean', 'bool'],
-    double: ['double', 'double', 'float'],
-    float: ['float', 'float', 'float'],
+    'double': ['double', 'double', 'float'],
+    'float': ['float', 'float', 'float'],
     date: ['DateTime', 'LocalDate', 'date'],
-    void: ['void', 'void', 'None'],
+    'void': ['void', 'void', 'None'],
 };
 
 const COLUMN = {csharp: 0, java: 1, python: 2};

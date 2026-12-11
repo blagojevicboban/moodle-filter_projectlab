@@ -1,0 +1,48 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template filter_projectlab/process
+
+    The frame of a process exercise: the text form of the teacher and the body that changes.
+
+    @copyright  2026 Boban Blagojević
+    @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    Example context (json):
+    {"uniqid": "projectlab-process-1", "label": "Waterfall", "source": false, "rules": false, "sourcehelp": "", "scenarios": 1, "terms": ""}
+}}
+<div class="filter-projectlab-process" role="group" aria-label="{{label}}">
+    {{#source}}
+    <div class="filter-projectlab-source">
+        <label for="{{uniqid}}-source">{{#str}}proc_source, filter_projectlab{{/str}}</label>
+        <p class="small mb-1">{{sourcehelp}}</p>
+        <textarea class="form-control font-monospace" id="{{uniqid}}-source" rows="8" spellcheck="false"
+            data-field="source" data-region="source"></textarea>
+        <p class="filter-projectlab-error" data-region="error" role="alert" hidden></p>
+    </div>
+    {{/source}}
+    {{#rules}}
+    <div class="filter-projectlab-rules">
+        <label for="{{uniqid}}-scenarios">{{#str}}proc_rule_scenarios, filter_projectlab{{/str}}</label>
+        <input type="number" class="form-control" id="{{uniqid}}-scenarios" min="1" max="10" value="{{scenarios}}"
+            data-rule="scenarios">
+        <label for="{{uniqid}}-terms">{{#str}}proc_rule_terms, filter_projectlab{{/str}}</label>
+        <input type="text" class="form-control" id="{{uniqid}}-terms" value="{{terms}}" data-rule="terms">
+    </div>
+    {{/rules}}
+    <div data-region="body"></div>
+</div>

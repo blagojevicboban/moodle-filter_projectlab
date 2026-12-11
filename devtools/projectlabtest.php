@@ -1,8 +1,29 @@
 <?php
-// CLI: turn the ProjectLab filter on and make (or update) in a course a test page (a drawing, an editor and a use case
-// diagram) and a sample question (when qtype_projectlab is installed).
-// Usage, from the Moodle root: php filter/projectlab/devtools/projectlabtest.php [course shortname, default PROG1].
-// Prints the URL of the page, then of the preview and of the editing form of the question.
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+/**
+ * CLI: turn the ProjectLab filter on and make (or update) in a course a test page (a drawing, an editor and a use case
+ * diagram) and a sample question (when qtype_projectlab is installed).
+ * Usage, from the Moodle root: php filter/projectlab/devtools/projectlabtest.php [course shortname, default PROG1].
+ * Prints the URL of the page, then of the preview and of the editing form of the question.
+ *
+ * @package    filter_projectlab
+ * @copyright  2026 Boban Blagojević
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
 
 define('CLI_SCRIPT', true);
 
@@ -22,6 +43,9 @@ foreach (['sequence', 'activity', 'component', 'deployment'] as $kind) {
     $content .= $embed("uml-{$kind}-library", ' data-mode="edit"');
 }
 $content .= $embed('wbs-library', ' data-mode="edit"') . $embed('schedule-library', ' data-mode="edit"');
+foreach (['cards-waterfall', 'cards-vmodel', 'scrum-library', 'kanban-library', 'story-blank'] as $preset) {
+    $content .= $embed($preset, ' data-mode="edit"');
+}
 $name = 'FS test ProjectLab';
 $page = $DB->get_record('page', ['course' => $course->id, 'name' => $name]);
 if ($page) {
@@ -75,8 +99,11 @@ if (question_bank::is_qtype_installed('projectlab')) {
 if (question_bank::is_qtype_installed('projectlab')) {
     // The test questions without PHPUnit, which their base class belongs to.
     if (!class_exists('question_test_helper')) {
-        // phpcs:ignore moodle.Files.LineLength, PSR1.Classes.ClassDeclaration
-        abstract class question_test_helper {}
+        /**
+         * Stands in for the base class of the test questions.
+         */
+        abstract class question_test_helper {
+        }
     }
     require_once($CFG->dirroot . '/question/type/projectlab/tests/helper.php');
     $helper = new qtype_projectlab_test_helper();
@@ -92,5 +119,20 @@ if (question_bank::is_qtype_installed('projectlab')) {
         echo $CFG->wwwroot . '/question/bank/previewquestion/preview.php?cmid=' . $bank->id . '&id=' . $question->id . PHP_EOL;
     }
     echo $CFG->wwwroot . '/question/bank/editquestion/question.php?cmid=' . $bank->id . '&id=' . $question->id . PHP_EOL;
+    // One question of each check of processes, then the editing form of the sprint.
+    $sprint = null;
+    foreach (['cards', 'scrum', 'story'] as $which) {
+        $form = $helper->{"get_projectlab_question_form_data_{$which}"}();
+        $form->name = "FS test ProjectLab {$which}";
+        $question = $DB->get_record_sql($sql, [$category->id, $form->name], IGNORE_MULTIPLE);
+        if (!$question) {
+            $form->category = $category->id . ',' . $context->id;
+            $new = (object)['category' => $category->id, 'qtype' => 'projectlab', 'createdby' => $USER->id];
+            $question = question_bank::get_qtype('projectlab')->save_question($new, $form);
+        }
+        $sprint = $which === 'scrum' ? $question : $sprint;
+        echo $CFG->wwwroot . '/question/bank/previewquestion/preview.php?cmid=' . $bank->id . '&id=' . $question->id . PHP_EOL;
+    }
+    echo $CFG->wwwroot . '/question/bank/editquestion/question.php?cmid=' . $bank->id . '&id=' . $sprint->id . PHP_EOL;
 }
 purge_all_caches();

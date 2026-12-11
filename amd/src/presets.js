@@ -27,6 +27,19 @@ const plan = (kind, more) => ({schema: 'projectlab-plan-v1', kind, ...more});
 
 const work = (id, name, parent, effort) => (parent === null ? {id, name, effort} : {id, name, parent, effort});
 
+const cards = (kind, more) => ({schema: 'projectlab-cards-v1', kind, ...more});
+
+const order = (texts) => cards('order', {cards: texts.map((text) => ({text}))});
+
+const sorted = (groups) => cards('sort', {categories: Object.keys(groups),
+    cards: Object.entries(groups).flatMap(([category, texts]) => texts.map((text) => ({text, category})))});
+
+const backlog = (id, name, points, value) => ({id, name, points, value});
+
+const column = (id, name, wip, workers) => ({id, name, wip, workers});
+
+const task = (id, name, analysis, development, testing) => ({id, name, work: {analysis, development, testing}});
+
 /** Diagrams by preset name; the title of a preset is the string preset_<name with underscores>. */
 export const PRESETS = {
     'uml-class-library': {
@@ -172,6 +185,89 @@ export const PRESETS = {
             {id: 'G', name: 'User manual', duration: 3, after: [{id: 'D'}], who: ['Vesna']},
         ],
     }),
+    'cards-waterfall': order(['Requirements analysis', 'System design', 'Implementation', 'Testing', 'Deployment',
+        'Maintenance']),
+    'cards-vmodel': sorted({
+        'Unit testing': ['Detailed design of a module'],
+        'Integration testing': ['Architecture design: how the modules work together'],
+        'System testing': ['System specification: what the whole system does'],
+        'Acceptance testing': ['User requirements: what the customer needs'],
+    }),
+    'cards-models': sorted({
+        'Waterfall': ['Requirements are fixed and known, every phase is signed off before the next one'],
+        'V-model': ['A medical device: every development phase needs its own planned test level'],
+        'Spiral': ['A large, risky project: each round starts by analysing the risks'],
+        'Iterative': ['The system is rebuilt and refined in several passes over the same features'],
+        'Agile': ['Requirements change often and the customer wants working software every two weeks'],
+    }),
+    'cards-roles': sorted({
+        'Product owner': ['Orders the backlog by value', 'Decides what the product should do'],
+        'Scrum master': ['Removes obstacles of the team', 'Takes care that the process is followed'],
+        'Developers': ['Estimate the effort of the items', 'Build and test the increment'],
+    }),
+    'cards-quality': sorted({
+        'Reliability': ['The system works for a month without a failure'],
+        'Usability': ['A new user borrows a book without instructions'],
+        'Performance': ['A search answers in under two seconds'],
+        'Security': ['Only a librarian can delete a member'],
+        'Maintainability': ['A new rule of fines is added without changing other modules'],
+    }),
+    'cards-devops': order(['Plan', 'Code', 'Build', 'Test', 'Release', 'Deploy', 'Operate', 'Monitor']),
+    'cards-retro': sorted({
+        'Keep doing': ['Short daily meetings helped us find blockers early'],
+        'Stop doing': ['Adding work to the sprint without removing anything'],
+        'Start doing': ['Review each other\'s code before it is merged'],
+    }),
+    'scrum-library': {
+        schema: 'projectlab-scrum-v1',
+        kind: 'scrum',
+        sprintDays: 5,
+        sprints: 3,
+        capacity: 30,
+        seed: 7,
+        members: [{name: 'Ana', perDay: 3}, {name: 'Boris', perDay: 3}, {name: 'Vesna', perDay: 2}],
+        items: [
+            backlog('US1', 'Borrow a book', 8, 80),
+            backlog('US2', 'Search the catalog', 5, 50),
+            backlog('US3', 'Online reservations', 13, 90),
+            backlog('US4', 'Fines for late returns', 8, 40),
+            backlog('US5', 'E-mail reminders', 3, 30),
+            backlog('US6', 'Return a book', 5, 60),
+            backlog('US7', 'Reading statistics', 8, 20),
+        ],
+        events: [
+            {type: 'absence', sprint: 1, day: 2, days: 2, member: 'Boris'},
+            {type: 'block', sprint: 1, day: 1, days: 2, item: 'US3'},
+            {type: 'add', sprint: 2, day: 3, item: 'US5'},
+        ],
+        goal: {value: 200, must: ['US1']},
+        plans: [['US1', 'US6', 'US2', 'US5']],
+    },
+    'kanban-library': {
+        schema: 'projectlab-kanban-v1',
+        kind: 'kanban',
+        columns: [column('backlog', 'Backlog', 0, 0), column('analysis', 'Analysis', 2, 1),
+            column('development', 'Development', 3, 2), column('testing', 'Testing', 2, 1), column('done', 'Done', 0, 0)],
+        items: [
+            task('T1', 'Login', 1, 3, 1),
+            task('T2', 'Catalog search', 2, 5, 2),
+            task('T3', 'Borrowing', 2, 6, 3),
+            task('T4', 'Returning', 1, 3, 2),
+            task('T5', 'Reservations', 3, 6, 3),
+            task('T6', 'Reminders', 1, 2, 1),
+            task('T7', 'Reports', 2, 4, 2),
+            task('T8', 'Fines', 1, 4, 2),
+        ],
+    },
+    'story-library': {
+        schema: 'projectlab-doc-v1',
+        kind: 'story',
+        story: 'As a member of the library, I want to reserve a book online, so that I do not come for nothing.',
+        criteria: 'Given a book that is on loan\nWhen the member reserves it\nThen the member is first in the queue\n' +
+            'And an e-mail is sent when the book returns',
+        rules: {scenarios: 1},
+    },
+    'story-blank': {schema: 'projectlab-doc-v1', kind: 'story', story: '', criteria: '', rules: {scenarios: 2}},
     'wbs-blank': plan('wbs', {items: []}),
     'schedule-blank': plan('schedule', {activities: []}),
     'uml-class-blank': empty('class'),

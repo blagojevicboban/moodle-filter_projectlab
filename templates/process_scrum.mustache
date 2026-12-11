@@ -1,0 +1,76 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template filter_projectlab/process_scrum
+
+    A Scrum sprint: the team, the backlog, the content of the sprint and what happened in the sprints run.
+
+    @copyright  2026 Boban Blagojević
+    @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    Example context (json):
+    {"practice": true, "active": true, "days": 5, "capacity": 20, "spread": 0, "members": [{"name": "Ana", "perDay": 3}], "events": [], "hasevents": false, "goalvalue": 100, "must": "US1", "backlog": [{"id": "US1", "name": "Search", "points": 5, "value": 50, "left": 5}], "plan": [], "planned": 0, "sprint": 1, "more": true, "results": [], "hasresults": false}
+}}
+<p>{{#str}}proc_team, filter_projectlab{{/str}} {{#members}}<span class="filter-projectlab-member">{{name}} ({{perDay}})</span> {{/members}}</p>
+<p>{{#str}}proc_days, filter_projectlab{{/str}}: {{days}}. {{#str}}proc_capacity, filter_projectlab{{/str}}: {{capacity}}.{{#goalvalue}} {{#str}}proc_goalvalue, filter_projectlab{{/str}}: {{goalvalue}}.{{/goalvalue}}{{#must}} {{#str}}proc_must, filter_projectlab{{/str}}: {{must}}.{{/must}}</p>
+{{#hasevents}}
+<ul class="filter-projectlab-events">
+    {{#events}}
+    <li>{{text}} ({{#str}}proc_when, filter_projectlab, { "sprint": "{{sprint}}", "day": "{{day}}", "days": "{{days}}" }{{/str}})</li>
+    {{/events}}
+</ul>
+{{/hasevents}}
+<div class="filter-projectlab-sprint">
+    <div>
+        <h4 class="h6">{{#str}}proc_backlog, filter_projectlab{{/str}}</h4>
+        <ul class="filter-projectlab-cards">
+            {{#backlog}}
+            <li class="filter-projectlab-card">
+                <span><strong>{{id}}</strong> {{name}} <small>{{#str}}proc_item, filter_projectlab, { "points": "{{points}}", "value": "{{value}}", "left": "{{left}}" }{{/str}}</small></span>
+                {{#active}}<button type="button" class="btn btn-secondary btn-sm" data-action="add" data-id="{{id}}" data-key="add-{{id}}" title="{{#str}}proc_add, filter_projectlab{{/str}}" aria-label="{{#str}}proc_add, filter_projectlab{{/str}}">+</button>{{/active}}
+            </li>
+            {{/backlog}}
+        </ul>
+    </div>
+    <div>
+        <h4 class="h6">{{#str}}proc_sprint, filter_projectlab{{/str}} {{sprint}}: {{planned}} / {{capacity}}</h4>
+        <ol class="filter-projectlab-cards">
+            {{#plan}}
+            <li class="filter-projectlab-card">
+                <span><strong>{{id}}</strong> {{name}} <small>{{#str}}proc_item, filter_projectlab, { "points": "{{points}}", "value": "{{value}}", "left": "{{left}}" }{{/str}}</small></span>
+                {{#active}}
+                <span class="filter-projectlab-buttons">
+                    <button type="button" class="btn btn-secondary btn-sm" data-action="up" data-id="{{id}}" data-key="up-{{id}}"{{#first}} disabled{{/first}} title="{{#str}}plan_up, filter_projectlab{{/str}}" aria-label="{{#str}}plan_up, filter_projectlab{{/str}}">&uarr;</button>
+                    <button type="button" class="btn btn-secondary btn-sm" data-action="down" data-id="{{id}}" data-key="down-{{id}}"{{#last}} disabled{{/last}} title="{{#str}}plan_down, filter_projectlab{{/str}}" aria-label="{{#str}}plan_down, filter_projectlab{{/str}}">&darr;</button>
+                    <button type="button" class="btn btn-secondary btn-sm" data-action="drop" data-id="{{id}}" data-key="drop-{{id}}" title="{{#str}}plan_remove, filter_projectlab{{/str}}" aria-label="{{#str}}plan_remove, filter_projectlab{{/str}}">&times;</button>
+                </span>
+                {{/active}}
+            </li>
+            {{/plan}}
+        </ol>
+    </div>
+</div>
+{{#practice}}
+{{#more}}<button type="button" class="btn btn-primary btn-sm" data-action="runsprint" data-key="run">{{#str}}proc_runsprint, filter_projectlab{{/str}}</button>{{/more}}
+<button type="button" class="btn btn-secondary btn-sm" data-action="reset" data-key="reset">{{#str}}proc_reset, filter_projectlab{{/str}}</button>
+<div data-region="report" role="status"></div>
+{{#results}}
+<h4 class="h6">{{#str}}proc_sprint, filter_projectlab{{/str}} {{number}}: {{#str}}proc_committed, filter_projectlab{{/str}} {{committed}}, {{#str}}proc_donepoints, filter_projectlab{{/str}} {{points}}, {{#str}}proc_value, filter_projectlab{{/str}} {{value}}</h4>
+<p class="mb-1">{{done}}</p>
+<div data-burndown="{{index}}"></div>
+{{/results}}
+{{/practice}}

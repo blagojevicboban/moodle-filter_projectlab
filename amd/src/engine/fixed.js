@@ -103,7 +103,7 @@ export const divRound = (num, den) => {
 };
 
 /**
- * a * b / den, rounded like divRound. The product must be a safe integer.
+ * The product of a and b divided by den, rounded like divRound. The product must be a safe integer.
  *
  * @param {number} a
  * @param {number} b
@@ -113,7 +113,7 @@ export const divRound = (num, den) => {
 export const mulDivRound = (a, b, den) => divRound(checkInt(checkInt(a) * checkInt(b)), den);
 
 /**
- * num / den as a fixed-point ratio (times 1000).
+ * The ratio of num to den in fixed point (times 1000).
  *
  * @param {number} num
  * @param {number} den

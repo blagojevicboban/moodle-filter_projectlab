@@ -178,8 +178,8 @@ class PlanEditor {
                     }));
                 } else {
                     const row = result.rows[a.id];
-                    cells.push({text: column === 'critical' ? (row.critical ? '●' : '') : row[column],
-                        critical: row.critical});
+                    const mark = row.critical ? '●' : '';
+                    cells.push({text: column === 'critical' ? mark : row[column], critical: row.critical});
                 }
             });
             return {id: a.id, cells, actions: free ? [{action: 'removeactivity', symbol: '×', id: a.id,

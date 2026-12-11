@@ -1,0 +1,79 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template filter_projectlab/process_cards
+
+    Cards to put in order or into categories.
+
+    @copyright  2026 Boban Blagojević
+    @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    Example context (json):
+    {"order": true, "active": true, "practice": true, "cards": [{"index": 0, "text": "Design", "first": true, "last": true, "options": []}], "groups": []}
+}}
+{{#order}}
+<ol class="filter-projectlab-cards">
+    {{#cards}}
+    <li class="filter-projectlab-card">
+        <span>{{text}}</span>
+        {{#active}}
+        <span class="filter-projectlab-buttons">
+            <button type="button" class="btn btn-secondary btn-sm" data-action="up" data-index="{{index}}" data-key="up-{{text}}"{{#first}} disabled{{/first}} title="{{#str}}plan_up, filter_projectlab{{/str}}" aria-label="{{#str}}plan_up, filter_projectlab{{/str}}">&uarr;</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-action="down" data-index="{{index}}" data-key="down-{{text}}"{{#last}} disabled{{/last}} title="{{#str}}plan_down, filter_projectlab{{/str}}" aria-label="{{#str}}plan_down, filter_projectlab{{/str}}">&darr;</button>
+        </span>
+        {{/active}}
+    </li>
+    {{/cards}}
+</ol>
+{{/order}}
+{{#sort}}
+{{#active}}
+<ul class="filter-projectlab-cards">
+    {{#cards}}
+    <li class="filter-projectlab-card">
+        <label for="{{uniqid}}-card-{{index}}">{{text}}</label>
+        <select class="custom-select form-select" id="{{uniqid}}-card-{{index}}" data-field="category"
+            data-index="{{index}}" data-key="card-{{index}}">
+            <option value="">{{#str}}proc_choose, filter_projectlab{{/str}}</option>
+            {{#options}}
+            <option value="{{name}}" {{#selected}}selected{{/selected}}>{{name}}</option>
+            {{/options}}
+        </select>
+    </li>
+    {{/cards}}
+</ul>
+{{/active}}
+{{#view}}
+<div class="filter-projectlab-groups">
+    {{#groups}}
+    <div class="filter-projectlab-group">
+        <h4 class="h6">{{name}}</h4>
+        <ul>
+            {{#cards}}
+            <li>{{text}}</li>
+            {{/cards}}
+        </ul>
+    </div>
+    {{/groups}}
+</div>
+{{/view}}
+{{/sort}}
+{{#practice}}
+<button type="button" class="btn btn-primary btn-sm" data-action="check" data-key="check">{{#str}}proc_check, filter_projectlab{{/str}}</button>
+<button type="button" class="btn btn-secondary btn-sm" data-action="reset" data-key="reset">{{#str}}proc_reset, filter_projectlab{{/str}}</button>
+<div data-region="report" role="status"></div>
+{{/practice}}

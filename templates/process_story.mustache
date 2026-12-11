@@ -1,0 +1,39 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template filter_projectlab/process_story
+
+    A user story with its acceptance criteria.
+
+    @copyright  2026 Boban Blagojević
+    @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    Example context (json):
+    {"practice": true, "active": true, "scenarios": 1, "story": "", "criteria": ""}
+}}
+<p class="small">{{#str}}proc_story_hint, filter_projectlab, {{scenarios}}{{/str}}</p>
+<div class="filter-projectlab-story">
+    <label for="{{uniqid}}-story">{{#str}}proc_story, filter_projectlab{{/str}}</label>
+    <textarea class="form-control" id="{{uniqid}}-story" rows="3" data-field="story" data-key="story"
+        {{#view}}readonly{{/view}}>{{story}}</textarea>
+    <label for="{{uniqid}}-criteria">{{#str}}proc_criteria, filter_projectlab{{/str}}</label>
+    <textarea class="form-control" id="{{uniqid}}-criteria" rows="7" data-field="criteria" data-key="criteria"
+        {{#view}}readonly{{/view}}>{{criteria}}</textarea>
+</div>
+{{#practice}}
+<div data-region="report" role="status"></div>
+{{/practice}}

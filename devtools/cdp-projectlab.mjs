@@ -2,15 +2,17 @@
 // Opens the test page of projectlabtest.php, draws in its editor with the mouse, opens the TinyMCE dialog, answers and
 // edits the sample question and repeats the editor on a phone with touch, with a screenshot of each.
 // Usage: MOODLE_USER=admin MOODLE_PASS=... node cdp-projectlab.mjs <page> <preview> <edit form> <output folder>
-//     [<wbs preview> <cpm preview> <schedule preview> <schedule edit form>]
-// The URLs are the lines projectlabtest.php prints; with the last four the plans are tried too.
+//     [<wbs preview> <cpm preview> <schedule preview> <schedule edit form>
+//     [<cards preview> <sprint preview> <story preview> <sprint edit form>]]
+// The URLs are the lines projectlabtest.php prints; with the further four each, plans and processes are tried too.
 // BROWSER names the Chrome or Edge executable (default: Edge on Windows).
 import {spawn} from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-const [url, preview, editform, out, wbsview, cpmview, ganttview, ganttform] = process.argv.slice(2);
+const [url, preview, editform, out, wbsview, cpmview, ganttview, ganttform, cardsview, scrumview, storyview, scrumform] =
+    process.argv.slice(2);
 const {MOODLE_USER, MOODLE_PASS} = process.env;
 if (!url || !preview || !editform || !out || !MOODLE_USER || !MOODLE_PASS) {
     throw new Error('Usage: MOODLE_USER=... MOODLE_PASS=... node cdp-projectlab.mjs <page> <preview> <edit form> <output folder>');
@@ -200,6 +202,117 @@ const plans = async() => {
         'schedule form: the tables stay inside the page');
 };
 
+// The process exercises on the test page and their three questions.
+const processes = async() => {
+    const exercise = (n) => `.projectlab-embed:nth-of-type(${n}) .filter-projectlab-process`;
+    const [order, sort, scrum, kanban, story] = [10, 11, 12, 13, 14].map(exercise);
+    await goto(url);
+    await waitFor(`document.querySelectorAll('.filter-projectlab-process .filter-projectlab-card').length > 20`,
+        'the process exercises');
+    await sleep(1000);
+
+    await centre(order, 0.5, 0);
+    const first = await textOf(`${order} li span`);
+    await tap(`${order} li:first-child [data-action="down"]`);
+    await sleep(500);
+    check(await textOf(`${order} li:nth-child(2) span`) === first, 'cards: a card moves down');
+    await tap(`${order} [data-action="check"]`);
+    check(/\d+ (of|od) 6|\d+ \S+ 6/.test(await textOf(`${order} [data-region="report"]`)), 'cards: the order is checked');
+    await screenshot('cards-order.png');
+
+    await centre(sort, 0.5, 0);
+    await type(`${sort} select`, 'Unit testing');
+    check(await evaluate(`document.querySelector('${sort} select').value === 'Unit testing'`),
+        'cards: a category is chosen');
+    await screenshot('cards-sort.png');
+
+    await centre(scrum, 0.5, 0);
+    for (const item of ['US1', 'US6', 'US2', 'US5']) {
+        await tap(`${scrum} [data-action="add"][data-id="${item}"]`);
+        await sleep(400);
+    }
+    await tap(`${scrum} [data-action="runsprint"]`);
+    await sleep(800);
+    check(await count(`${scrum} .filter-projectlab-chart`) === 1, 'scrum: the burndown is drawn');
+    check(await count(`${scrum} .projectlab-ok`) === 4, 'scrum: the goals of the first sprint are met');
+    await centre(`${scrum} [data-action="runsprint"]`);
+    await screenshot('scrum.png');
+
+    await centre(kanban, 0.5, 0);
+    for (let i = 0; i < 3; i++) {
+        await tap(`${kanban} [data-action="week"]`);
+        await sleep(400);
+    }
+    check(await count(`${kanban} .filter-projectlab-chart polygon`) === 5, 'kanban: the cumulative flow is drawn');
+    await type(`${kanban} [data-field="wip"]`, 1);
+    check(await evaluate(`document.querySelector('${kanban} [data-field="wip"]').value === '1'`),
+        'kanban: a limit is changed');
+    await screenshot('kanban.png');
+    await centre(`${kanban} [data-region="flow"]`);
+    await screenshot('kanban-flow.png');
+
+    await centre(story, 0.5, 0);
+    await evaluate(`(() => {
+        const field = document.querySelector('${story} [data-field="story"]');
+        field.value = 'Kao član želim da rezervišem knjigu kako bih je dobio.';
+        field.dispatchEvent(new Event('input', {bubbles: true}));
+    })()`);
+    await sleep(500);
+    check(await count(`${story} .projectlab-ok`) === 3, 'story: the three parts are found while typing');
+    await screenshot('story.png');
+
+    await goto(cardsview);
+    await waitFor(`document.querySelectorAll('.filter-projectlab-process select').length === 3`, 'the cards question');
+    for (let i = 0; i < 3; i++) {
+        const card = await textOf(`.filter-projectlab-process li:nth-child(${i + 1}) label`);
+        await type(`[data-key="card-${i}"]`, card === 'Late changes' ? 'Stop' : 'Keep');
+    }
+    await screenshot('cards-question.png');
+    await finish('cards question');
+
+    await goto(scrumview);
+    await waitFor(`!!document.querySelector('.filter-projectlab-process [data-action="add"]')`, 'the sprint question');
+    for (const item of ['US1', 'US2']) {
+        await tap(`.filter-projectlab-process [data-action="add"][data-id="${item}"]`);
+        await sleep(400);
+    }
+    check(await count('.filter-projectlab-process [data-action="runsprint"]') === 0,
+        'sprint question: no simulation to try with');
+    await screenshot('scrum-question.png');
+    await finish('sprint question');
+    await screenshot('scrum-review.png');
+
+    await goto(storyview);
+    await waitFor(`!!document.querySelector('.filter-projectlab-process [data-field="story"]')`, 'the story question');
+    await evaluate(`(() => {
+        const values = {story: 'As a member I want to reserve a book so that it waits for me.',
+            criteria: 'Given a book on loan\\nWhen I reserve it\\nThen I am queued'};
+        Object.entries(values).forEach(([name, value]) => {
+            const field = document.querySelector('.filter-projectlab-process [data-field="' + name + '"]');
+            field.value = value;
+            field.dispatchEvent(new Event('input', {bubbles: true}));
+        });
+    })()`);
+    check(await count('.filter-projectlab-report') === 0, 'story question: no hints while writing');
+    await finish('story question');
+    await screenshot('story-review.png');
+
+    await goto(scrumform);
+    await waitFor(`!!document.querySelector('#qtype-projectlab-referencediagram [data-field="source"]')`,
+        'the form of the sprint question');
+    check((await evaluate(`document.querySelector('#qtype-projectlab-referencediagram [data-field="source"]').value`))
+        .includes('solution US1 US2'), 'form: the sprint opens as text');
+    await type('#qtype-projectlab-referencediagram [data-field="source"]',
+        'days 5\ncapacity 12\nmember Ana 3\nitem US9 5 70 Fines\ngoal 70\nsolution US9');
+    check(await evaluate(`document.querySelector('#id_referencediagram').value.includes('US9')`),
+        'form: the text is written into the JSON field');
+    await type('#qtype-projectlab-referencediagram [data-field="source"]', 'nonsense');
+    check(await evaluate(`!document.querySelector('#qtype-projectlab-referencediagram [data-region="error"]').hidden`),
+        'form: a line that cannot be read is refused');
+    await centre('#qtype-projectlab-referencediagram', 0.5, 0);
+    await screenshot('scrum-form.png');
+};
+
 try {
     const portFile = path.join(profile, 'DevToolsActivePort');
     for (let i = 0; i < 100 && !fs.existsSync(portFile); i++) {
@@ -321,6 +434,9 @@ try {
 
     if (ganttform) {
         await plans();
+    }
+    if (scrumform) {
+        await processes();
     }
 
     await send('Emulation.setDeviceMetricsOverride', {width: 390, height: 844, deviceScaleFactor: 2, mobile: true});

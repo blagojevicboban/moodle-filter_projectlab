@@ -379,3 +379,187 @@
     min-width: 0;
     width: 100%;
 }
+
+.filter-projectlab-cards {
+    list-style: none;
+    margin: 0 0 0.5rem;
+    padding: 0;
+}
+
+.filter-projectlab-card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.25rem;
+    padding: 0.35rem 0.5rem;
+    border: 1px solid rgba(127, 140, 160, 0.45);
+    border-radius: 0.35rem;
+}
+
+.filter-projectlab-card > span:first-child {
+    flex: 1 1 6rem;
+}
+
+.filter-projectlab-card > label {
+    flex: 1 1 14rem;
+    margin: 0;
+}
+
+.filter-projectlab-card > select {
+    flex: 0 1 14rem;
+    width: auto;
+}
+
+.filter-projectlab-buttons {
+    display: inline-flex;
+    gap: 0.25rem;
+    margin-left: auto;
+}
+
+.filter-projectlab-process .btn {
+    min-width: 2.25rem;
+    margin-bottom: 0.25rem;
+}
+
+.filter-projectlab-groups,
+.filter-projectlab-sprint,
+.filter-projectlab-board {
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    margin-bottom: 0.5rem;
+}
+
+.filter-projectlab-board {
+    grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+}
+
+.filter-projectlab-group,
+.filter-projectlab-column {
+    padding: 0.5rem;
+    border: 1px solid rgba(127, 140, 160, 0.45);
+    border-radius: 0.35rem;
+}
+
+.filter-projectlab-member {
+    display: inline-block;
+    margin-right: 0.5rem;
+}
+
+.filter-projectlab-report {
+    list-style: none;
+    padding: 0;
+}
+
+.filter-projectlab-report .projectlab-ok {
+    color: #2e8b57;
+}
+
+.filter-projectlab-report .projectlab-no {
+    color: #c0504d;
+}
+
+.filter-projectlab-source,
+.filter-projectlab-rules {
+    margin-bottom: 0.75rem;
+}
+
+.filter-projectlab-story textarea {
+    margin-bottom: 0.5rem;
+}
+
+.filter-projectlab-chart {
+    display: block;
+    width: 100%;
+    max-width: 32rem;
+    font-size: 11px;
+}
+
+.filter-projectlab-chart text {
+    fill: currentColor;
+}
+
+.filter-projectlab-chart path,
+.filter-projectlab-chart polyline {
+    fill: none;
+    stroke: currentColor;
+}
+
+.filter-projectlab-chart .projectlab-ideal {
+    stroke-dasharray: 4 4;
+    opacity: 0.5;
+}
+
+.filter-projectlab-chart .projectlab-line {
+    stroke: #3d7ab8;
+    stroke-width: 2.5;
+}
+
+.filter-projectlab-chart .projectlab-area {
+    opacity: 0.75;
+}
+
+.filter-projectlab-chart .projectlab-area-0 {
+    fill: #b8c2d1;
+}
+
+.filter-projectlab-chart .projectlab-area-1,
+.filter-projectlab-chart .projectlab-area-5 {
+    fill: #8fb8de;
+}
+
+.filter-projectlab-chart .projectlab-area-2,
+.filter-projectlab-chart .projectlab-area-6 {
+    fill: #e6c36a;
+}
+
+.filter-projectlab-chart .projectlab-area-3,
+.filter-projectlab-chart .projectlab-area-7 {
+    fill: #c79bd0;
+}
+
+.filter-projectlab-chart .projectlab-area-4 {
+    fill: #8cc5a0;
+}
+
+.filter-projectlab-swatch.projectlab-area-0 {
+    background: #b8c2d1;
+}
+
+.filter-projectlab-swatch.projectlab-area-1 {
+    background: #8fb8de;
+}
+
+.filter-projectlab-swatch.projectlab-area-2 {
+    background: #e6c36a;
+}
+
+.filter-projectlab-swatch.projectlab-area-3 {
+    background: #c79bd0;
+}
+
+.filter-projectlab-swatch.projectlab-area-4 {
+    background: #8cc5a0;
+}
+
+.filter-projectlab-swatch.projectlab-area-5 {
+    background: #8fb8de;
+}
+
+.filter-projectlab-swatch.projectlab-area-6 {
+    background: #e6c36a;
+}
+
+.filter-projectlab-swatch.projectlab-area-7 {
+    background: #c79bd0;
+}
+
+.filter-projectlab-swatch {
+    display: inline-block;
+    width: 0.75em;
+    height: 0.75em;
+    margin-right: 0.35em;
+    border-radius: 0.15em;
+}

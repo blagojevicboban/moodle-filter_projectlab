@@ -28,7 +28,8 @@
 import Templates from 'core/templates';
 import {getStrings} from 'core/str';
 import {TYPES, AREAS, FRAGMENTS, UNCONNECTABLE, parseModel} from '../engine/uml/model';
-import {isPlan} from '../engine/parse';
+import {isPlan, isProcess} from '../engine/parse';
+import {createProcessEditor} from './process/editor';
 import {createPlanEditor} from './plan/editor';
 import {LANGUAGES, generate} from '../engine/uml/codegen';
 import {box, layout} from './layout';
@@ -568,7 +569,8 @@ class Editor {
         }
         let hint = null;
         if (this.tool) {
-            hint = this.tool.add ? 'editor_hint_place' : this.tool.from ? 'editor_hint_to' : 'editor_hint_from';
+            const join = this.tool.from ? 'editor_hint_to' : 'editor_hint_from';
+            hint = this.tool.add ? 'editor_hint_place' : join;
         }
         this.say(hint);
         this.render();
@@ -704,7 +706,8 @@ class Editor {
         } else if (relationForm) {
             ok = ops.setRelation(this.model, Number(relationForm.getAttribute('data-relation-form')), field, target.value);
         }
-        this.say(ok ? null : field === 'name' ? 'editor_error_name' : 'editor_error_mult');
+        const error = field === 'name' ? 'editor_error_name' : 'editor_error_mult';
+        this.say(ok ? null : error);
         // The panel stays as it is, so that the focus does too.
         this.commit(false);
         if (!ok) {
@@ -741,6 +744,21 @@ class Editor {
         }
     }
 
+    // Arrows move what is selected, or the view when nothing is.
+    onArrow([x, y], element, fast) {
+        if (element !== null && !this.selected.has(element)) {
+            this.select(element);
+        }
+        if (this.selected.size) {
+            const step = ops.GRID * (fast ? 5 : 1);
+            ops.move(this.model, this.selected, x * step, y * step);
+            this.commit();
+        } else {
+            this.pan = {x: this.pan.x - x * 40, y: this.pan.y - y * 40};
+            this.transform();
+        }
+    }
+
     // A key pressed on the diagram; true when it did something.
     onCanvasKey(e, key, control) {
         const element = e.target.closest('[data-element]')?.getAttribute('data-element') ?? null;
@@ -763,18 +781,7 @@ class Editor {
             }
             this.deleteSelection();
         } else if (arrows[key]) {
-            const [x, y] = arrows[key];
-            if (element !== null && !this.selected.has(element)) {
-                this.select(element);
-            }
-            if (this.selected.size) {
-                const step = ops.GRID * (e.shiftKey ? 5 : 1);
-                ops.move(this.model, this.selected, x * step, y * step);
-                this.commit();
-            } else {
-                this.pan = {x: this.pan.x - x * 40, y: this.pan.y - y * 40};
-                this.transform();
-            }
+            this.onArrow(arrows[key], element, e.shiftKey);
         } else if (key === '+' || key === '=') {
             this.zoomBy(1.2);
         } else if (key === '-') {
@@ -820,6 +827,9 @@ class Editor {
  * @returns {Promise<Object>} the editor; for a plan the one of filter_projectlab/ui/plan/editor
  */
 export const createEditor = async(host, settings) => {
+    if (isProcess(settings.model)) {
+        return createProcessEditor(host, settings);
+    }
     if (isPlan(settings.model)) {
         return createPlanEditor(host, settings);
     }

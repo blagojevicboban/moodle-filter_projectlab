@@ -17,7 +17,7 @@
  * Viewer of ProjectLab embeds: finds them and shows their diagram, read only, or in the editor when the embed has
  * data-mode="edit".
  *
- * Every kind of UML diagram and both kinds of plan are drawn.
+ * Every kind of UML diagram, both kinds of plan and the process exercises are shown.
  *
  * @module     filter_projectlab/viewer
  * @copyright  2026 Boban Blagojević
@@ -26,7 +26,8 @@
 
 import {getString, getStrings} from 'core/str';
 import {TYPES} from './engine/uml/model';
-import {isPlan, parseAny} from './engine/parse';
+import {isPlan, isProcess, parseAny} from './engine/parse';
+import {createProcessEditor} from './ui/process/editor';
 import {drawWbs, drawNetwork, drawGantt} from './ui/plan/draw';
 import {getPreset} from './presets';
 import {drawDiagram} from './ui/diagram';
@@ -73,6 +74,10 @@ const typeNames = async(kind) => {
  * @returns {Promise<void>}
  */
 export const draw = async(host, model, label) => {
+    if (isProcess(model)) {
+        await createProcessEditor(host, {model, label, task: {type: 'view'}});
+        return;
+    }
     if (isPlan(model)) {
         let drawings = [];
         if (model.kind === 'wbs' && model.items.length) {

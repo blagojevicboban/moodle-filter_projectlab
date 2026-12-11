@@ -28,6 +28,7 @@ import {parseModel} from '../../amd/src/engine/uml/model.js';
 import {PRESETS} from '../../amd/src/presets.js';
 import {canonVectors} from './canon-cases.mjs';
 import {planVectors} from './plan-cases.mjs';
+import {processVectors} from './process-cases.mjs';
 
 const MAX = fixed.MAX_SAFE;
 
@@ -115,4 +116,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     write('uml-vectors.json', umlVectors());
     write('canon-vectors.json', canonVectors());
     fs.writeFileSync(path.join(dir, 'plan-vectors.json'), JSON.stringify(planVectors()) + '\n');
+    fs.writeFileSync(path.join(dir, 'process-vectors.json'), JSON.stringify(processVectors()) + '\n');
 }

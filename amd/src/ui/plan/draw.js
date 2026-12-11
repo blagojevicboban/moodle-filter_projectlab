@@ -251,6 +251,14 @@ export const drawGantt = (model, label, {drag = false} = {}) => {
     return chart;
 };
 
+// The class of a day of a resource: over its capacity, used or free.
+const loadClass = (over, count) => {
+    if (over) {
+        return ' projectlab-over';
+    }
+    return count ? ' projectlab-used' : '';
+};
+
 /**
  * The load of each resource day by day; days above its capacity stand out.
  *
@@ -274,7 +282,7 @@ export const drawLoad = (model, label) => {
         resource.days.forEach((count, day) => {
             const over = count > resource.capacity;
             chart.appendChild(node('rect', {x: NAMES + day * DAY, y: y + 3, width: DAY, height: LINE - 6,
-                'class': `projectlab-load${over ? ' projectlab-over' : count ? ' projectlab-used' : ''}`}));
+                'class': `projectlab-load${loadClass(over, count)}`}));
             if (count) {
                 chart.appendChild(text(NAMES + day * DAY + DAY / 2, y + 19, over ? `${count}!` : count));
             }

@@ -28,7 +28,7 @@ import {divRound, divFloor, divCeil, ratio, parseFixed, formatFixed, mulDivRound
 import {createPrng} from '../../amd/src/engine/prng.js';
 import {validate} from '../../amd/src/engine/uml/model.js';
 import {PRESETS, getPreset} from '../../amd/src/presets.js';
-import {isPlan, parseAny} from '../../amd/src/engine/parse.js';
+import {isPlan, isProcess, parseAny} from '../../amd/src/engine/parse.js';
 import {layout, edgePoint} from '../../amd/src/ui/layout.js';
 import {fixedVectors, prngVectors, umlVectors} from '../fixtures/make-vectors.mjs';
 import {canonVectors} from '../fixtures/canon-cases.mjs';
@@ -76,7 +76,7 @@ test('every preset can be read back', () => {
 });
 
 test('every preset is a valid diagram with boxes that do not overlap', () => {
-    Object.values(PRESETS).filter((preset) => !isPlan(preset)).forEach((preset) => {
+    Object.values(PRESETS).filter((preset) => !isPlan(preset) && !isProcess(preset)).forEach((preset) => {
         assert.deepEqual(validate(preset), {ok: true, errors: []});
         // A boundary, a lane, a node or a fragment lies around other things by design.
         const boxes = layout(preset).boxes.filter((b) => !['system', 'lane', 'node', 'alt', 'else'].includes(b.type));

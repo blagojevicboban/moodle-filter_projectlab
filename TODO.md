@@ -7,6 +7,13 @@
 
 ## Otvoreno
 
+- Matrica odlučivanja za izbor modela životnog ciklusa nije urađena (sada se scenariji samo razvrstavaju po modelima). Uraditi uz ocenjivanje ponuđača u fazi F, koje koristi istu težinsku matricu.
+- Kanban nema pitanje u kvizu; tabla je samo za vežbu na stranici.
+- Kod Scrum pitanja nastavnik treba da ostavi `spread 0`, inače učenik ne može da predvidi ishod sprinta.
+- U pregledu pitanja sa karticama, sprintom i pričom piše „Tačan dijagram”, a u obrascu „Tačan dijagram (JSON)”; treba naslov „Tačan odgovor”.
+- Nastavnik kartice i sprint piše kao tekst; za Kanban tablu postoji samo JSON.
+- Presete za faze D (kartice, backlog, priča) čine engleski tekstovi; srpske verzije dolaze uz biblioteku preseta (faza J).
+- Test u pregledaču ume da istekne pri prvom učitavanju posle brisanja keša (30 s).
 - Mrežni dijagram ređa kutije po dubini; kod većih mreža strelice koje preskaču kolonu mogu da pređu preko kutije.
 - Gantov dijagram prikazuje radne dane (vikendi i praznici se ne crtaju), datumi su ispisani na svakom petom danu.
 - Na telefonu su nazivi aktivnosti na Gantu široki koliko i pola ekrana; vremenska osa se prevlači prstom.

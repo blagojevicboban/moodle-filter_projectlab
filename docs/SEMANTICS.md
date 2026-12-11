@@ -1,4 +1,4 @@
-# ProjectLab semantics (draft, 0.4)
+# ProjectLab semantics (draft, 0.5)
 
 This file is the single source of truth for the JavaScript engine (`filter_projectlab/amd/src/engine`) and its PHP copy
 (`qtype_projectlab/classes/local/engine`). Both are tested against the same vectors in `tests/fixtures`.
@@ -309,6 +309,51 @@ downwards and not below `min`. Anything else (activities, dependencies, who does
 Of the requirements that the starting schedule does not meet, `n`, the answer meets `m`; it breaks `k` of those the
 start met. `fraction = max(0, m - k) / n`, times 1000.
 
-## 11. Not defined yet
+## 11. Process formats (`process/model`)
 
-Written with the phase that needs them: Scrum and Kanban (D), earned value (E), risk and Monte Carlo (F).
+| Schema | Kinds | Content |
+| --- | --- | --- |
+| `projectlab-cards-v1` | `order`, `sort` | `cards: [{text, category?}]` with unique texts; `categories` for `sort`. In an exercise to order, the order of the list is the correct one. |
+| `projectlab-scrum-v1` | `scrum` | `sprintDays`, `capacity`, `spread?`, `sprints?`, `members: [{name, perDay}]`, `items: [{id, name, points, value?}]`, `events?`, `goal?: {value?, must?}`, `plans?: [[ids]]` |
+| `projectlab-kanban-v1` | `kanban` | `columns: [{id, name, wip?, workers?}]` (at least three: waiting, work, done), `items: [{id, name, work?: {column: points}}]` |
+| `projectlab-doc-v1` | `story` | `story`, `criteria`, `rules?: {scenarios?, terms?}` |
+
+All may have `meta.title` and an integer `seed` (0 to 2^32 - 1). The limits are `LIMITS` in the code.
+
+## 12. The Scrum sprint (`process/scrum`)
+
+Sprints run in the order of `plans`; work left over stays on an item. In sprint `s`, each day `d` from 1:
+
+1. Items of `add` events of that day join the end of the sprint, unless already in it or done.
+2. The output of the day is the sum of `perDay` of the members without an `absence` event.
+3. With `spread > 0`, `int(-spread, spread)` of the generator of the seed (1 by default) is added, one draw a day through all sprints; the output is not below 0.
+4. The output goes to the items in the order of the sprint, skipping blocked ones.
+
+An event holds from `day` for `days` days (1 by default). `committed` is the points of the planned items not yet done at the start, without the added ones; `points` and `value` are of the items finished in the sprint; the burndown is the points left of the items of the sprint at the start and after each day.
+
+## 13. The Kanban board (`process/kanban`)
+
+All items wait in the first column. Each day, from right to left, items without work left move one column on, oldest first, while the next column holds fewer than its `wip` (0 or none: no limit; the last column has none). Then each of the `workers` of a column gives one point to one of its oldest items with work left. The cycle time of an item is the day it reached the last column minus the day it left the first; the average is in thousandths. The board is not marked.
+
+## 14. User stories (`process/lint`)
+
+Texts are compared in lower case, Cyrillic and marked letters turned into plain Latin, spaces joined.
+
+- `role`, `goal`, `benefit`: the story has "as a / as an / kao", then "i want / i need / zelim / hocu / treba mi / potrebno mi je", then "so that / in order to / so i can / kako bih / kako bi / da bih / da bi", in this order, each followed by words of its own.
+- A scenario is lines starting with given (`given, dato, dato je, pod uslovom, pretpostavimo, neka je`), when (`when, kada, kad, ako`) and then (`then, onda, tada`), in this order; `and, but, i, ali, a` continue a step; a line `scenario, scenarij, primer` starts a new one; leading `-` and `*` are skipped. A given after a when or a then starts a new scenario.
+- `scenarios`: there are at least `rules.scenarios` (1) complete ones. `form`: at least one is complete, none is incomplete and no line is out of place.
+- `terms`, only with `rules.terms`: each term is in the story or the criteria as whole words.
+
+Vague words (fast, easy, brzo, lako and the like) are pointed out and not marked.
+
+## 15. Marking processes (`process/check`)
+
+The student starts without the solution: cards shuffled by the seed (turned by one place if that gives the solution) and without categories, a sprint without a plan, an empty story without the required terms.
+
+- `order_sort`: for `order`, with `r` the longest run of cards in the correct relative order, `fraction = (r - 1) / (n - 1)`; for `sort`, the share of cards in their category. Cards added, removed or rewritten give 0.
+- `scrum_sim`: the first plan of the answer runs as sprint 1. Rules: `capacity` (committed at most the capacity) and `commitment` (every planned item done). Goals: `value` (at least `goal.value`) and, with `goal.must`, `must`. With both rules kept the fraction is the share of goals met, with one broken half of it, with both broken 0. An empty plan is no answer.
+- `doc_lint`: the share of the checks of section 14 that pass.
+
+## 16. Not defined yet
+
+Written with the phase that needs them: earned value (E), risk and Monte Carlo (F).
