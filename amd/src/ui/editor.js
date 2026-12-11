@@ -28,6 +28,8 @@
 import Templates from 'core/templates';
 import {getStrings} from 'core/str';
 import {TYPES, AREAS, FRAGMENTS, UNCONNECTABLE, parseModel} from '../engine/uml/model';
+import {isPlan} from '../engine/parse';
+import {createPlanEditor} from './plan/editor';
 import {LANGUAGES, generate} from '../engine/uml/codegen';
 import {box, layout} from './layout';
 import {drawScene, markers, node} from './diagram';
@@ -815,9 +817,12 @@ class Editor {
  * @param {HTMLElement} host emptied and filled with the editor
  * @param {{model: Object, label: string, onChange: Function=, fileName: string=}} settings a valid diagram; onChange gets
  *      the JSON text of the diagram after every change
- * @returns {Promise<Editor>}
+ * @returns {Promise<Object>} the editor; for a plan the one of filter_projectlab/ui/plan/editor
  */
 export const createEditor = async(host, settings) => {
+    if (isPlan(settings.model)) {
+        return createPlanEditor(host, settings);
+    }
     const {kind} = settings.model;
     const names = await loadStrings(kind);
     const editor = new Editor(host, settings, names);

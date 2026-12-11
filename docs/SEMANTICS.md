@@ -1,4 +1,4 @@
-# ProjectLab semantics (draft, 0.3)
+# ProjectLab semantics (draft, 0.4)
 
 This file is the single source of truth for the JavaScript engine (`filter_projectlab/amd/src/engine`) and its PHP copy
 (`qtype_projectlab/classes/local/engine`). Both are tested against the same vectors in `tests/fixtures`.
@@ -226,7 +226,89 @@ A class diagram becomes C#, Java or Python. It is a help for reading, nothing is
   other types keep their name.
 - Operations have a body that says they are not implemented.
 
-## 8. Not defined yet
+## 8. The `projectlab-plan-v1` format
 
-Written with the phase that needs them: the calendar and the critical path (C), Scrum and Kanban (D), earned value
-(E), risk and Monte Carlo (F).
+Two kinds: a work breakdown structure and the activities of a schedule.
+
+```json
+{"schema": "projectlab-plan-v1", "kind": "wbs",
+ "items": [{"id": "p", "name": "Library system", "effort": 8}, {"id": "a", "name": "Analysis", "parent": "p",
+            "effort": 8, "note": "dictionary entry"}]}
+```
+
+```json
+{"schema": "projectlab-plan-v1", "kind": "schedule",
+ "calendar": {"start": "2026-03-02", "workdays": [1, 2, 3, 4, 5], "holidays": ["2026-03-04"]},
+ "resources": [{"name": "Ana", "capacity": 1}],
+ "activities": [{"id": "B", "name": "Design", "duration": 4, "after": [{"id": "A", "type": "FS", "lag": 0}],
+                 "who": ["Ana"], "delay": 0, "min": 2, "cost": 100}]}
+```
+
+- A structure that is not empty has exactly one item without a `parent`; there are no cycles. The order of `items` is
+  the order of siblings.
+- An activity has a `duration` in whole working days (0 is a milestone), or the three estimates `optimistic`,
+  `likely`, `pessimistic` (in this order of size), or both; a given duration wins.
+- `after` lists predecessors: `type` is `FS` (default), `SS`, `FF` or `SF`, `lag` may be negative. No cycles.
+- `delay` is the earliest start, `min` the shortest duration an activity can be crashed to, `cost` the price of one day
+  saved, `baseStart` and `baseDuration` the remembered baseline.
+- `meta.accept` holds synonyms, as for diagrams.
+- Limits: 256 KiB of JSON, 200 items or activities, 20 predecessors and 10 resources of an activity.
+
+Error codes: `not_json`, `too_large`, `not_object`, `schema`, `kind`, `meta`, `calendar`, `resources`, `items`, `item`,
+`item_id`, `item_name`, `item_effort`, `item_parent`, `root`, `activities`, `activity`, `activity_id`,
+`activity_name`, `activity_pert`, `activity_duration`, `activity_link`, `activity_resources`, `activity_number`,
+`cycle`.
+
+As text, predecessors are separated by commas or semicolons: `A, B SS+2, C FF-1`.
+
+## 9. The critical path (`plan/cpm`)
+
+Days are counted from 0. An activity that starts on day `ES` and lasts `d` days has `EF = ES + d` and works on days
+`ES .. EF - 1`. People read this as the days `ES + 1 .. EF`.
+
+- **Forward pass**, activities after all their predecessors. `ES` is the largest of 0, `delay` and, for each
+  predecessor with lag `l`: `FS` its `EF + l`; `SS` its `ES + l`; `FF` its `EF + l - d`; `SF` its `ES + l - d`.
+- The **duration of the project** is the largest `EF`.
+- **Backward pass**, in reverse order. `LF` is the smallest of the project duration and, for each successor with lag
+  `l`: `FS` its `LS - l`; `SS` its `LS - l + d`; `FF` its `LF - l`; `SF` its `LF - l + d`. `LS = LF - d`.
+- **Float** is `LS - ES`; an activity with float 0 is **critical**. There can be several critical paths.
+- **Free float** is the smallest slack of the links to the successors (without successors, the project duration minus
+  `EF`), never more than the float.
+- **Load** of a resource on a day is the number of activities with it that work that day; it is overloaded above its
+  capacity (1 unless given). Levelling is done by the student with `delay`.
+- **Crashing cost** is the sum of `(original duration - new duration) * cost`.
+- **Three-point estimate** (times 1000): expected `(o + 4m + p) / 6`, deviation `(p - o) / 6`; as the duration of an
+  activity the expected one rounded to whole days. The deviation of the critical path is the root of the sum of the
+  squared deviations of its estimated activities, rounded down.
+- The **calendar** only turns day numbers into the dates shown; no mark depends on it.
+
+## 10. Marking plans (`plan/check`)
+
+### 10.1 `wbs`
+
+Roots are paired; other items by canonical name (section 4.1), then by synonym, each reference item in order with the
+first free one. Every reference item but the root scores 1000, minus 500 when its parent is not the paired parent,
+minus 250 when it is a work package (no parts) but has parts, minus 250 when it is a work package with an effort and
+the effort differs. A missing item scores 0. Items that were not paired are extra. **The 100 % rule:** a parent of the
+answer whose effort is given, and the efforts of all its parts too, must have their sum. Each extra item and each broken
+parent costs `weight * penalty`. The start diagram and the fraction are as in section 5.4.
+
+### 10.2 `cpm`
+
+The student gets the activities and fills in the duration of the project and, for each activity, the columns the teacher
+asks for (`es`, `ef`, `ls`, `lf`, `float`, `critical`). Each value is right or wrong;
+`fraction = ratio(right, all asked)`. The `critical` marks count only when at least one activity is marked, so that an
+empty column is not right for the activities that are not critical.
+
+### 10.3 `gantt_target`
+
+The student gets a schedule and changes it so that the project lasts at most `target` days, no resource is overloaded
+and, with a budget, the crashing cost is at most the budget. Only `delay` and `duration` may change, a duration only
+downwards and not below `min`. Anything else (activities, dependencies, who does what, capacities) gives 0.
+
+Of the requirements that the starting schedule does not meet, `n`, the answer meets `m`; it breaks `k` of those the
+start met. `fraction = max(0, m - k) / n`, times 1000.
+
+## 11. Not defined yet
+
+Written with the phase that needs them: Scrum and Kanban (D), earned value (E), risk and Monte Carlo (F).

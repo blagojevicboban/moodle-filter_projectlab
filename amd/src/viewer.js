@@ -17,7 +17,7 @@
  * Viewer of ProjectLab embeds: finds them and shows their diagram, read only, or in the editor when the embed has
  * data-mode="edit".
  *
- * Every kind of diagram of the format is drawn.
+ * Every kind of UML diagram and both kinds of plan are drawn.
  *
  * @module     filter_projectlab/viewer
  * @copyright  2026 Boban Blagojević
@@ -25,7 +25,9 @@
  */
 
 import {getString, getStrings} from 'core/str';
-import {parseModel, TYPES} from './engine/uml/model';
+import {TYPES} from './engine/uml/model';
+import {isPlan, parseAny} from './engine/parse';
+import {drawWbs, drawNetwork, drawGantt} from './ui/plan/draw';
 import {getPreset} from './presets';
 import {drawDiagram} from './ui/diagram';
 import {createEditor} from './ui/editor';
@@ -41,7 +43,7 @@ const component = 'filter_projectlab';
 const readEmbed = (element) => {
     const raw = element.getAttribute('data-config');
     if (raw !== null) {
-        return {...parseModel(raw), preset: null};
+        return {...parseAny(raw), preset: null};
     }
     const preset = element.getAttribute('data-preset') || '';
     const model = getPreset(preset);
@@ -71,6 +73,21 @@ const typeNames = async(kind) => {
  * @returns {Promise<void>}
  */
 export const draw = async(host, model, label) => {
+    if (isPlan(model)) {
+        let drawings = [];
+        if (model.kind === 'wbs' && model.items.length) {
+            drawings = [drawWbs(model, label)];
+        } else if (model.kind === 'schedule' && model.activities.length) {
+            drawings = [drawGantt(model, label), drawNetwork(model, label)];
+        }
+        host.replaceChildren(...drawings.map((drawing) => {
+            const scroll = document.createElement('div');
+            scroll.className = 'filter-projectlab-scroll';
+            scroll.appendChild(drawing);
+            return scroll;
+        }));
+        return;
+    }
     const names = await typeNames(model.kind);
     host.replaceChildren(drawDiagram(model, {label, names}));
 };

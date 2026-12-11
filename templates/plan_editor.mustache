@@ -1,0 +1,94 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template filter_projectlab/plan_editor
+
+    The editor of a plan: toolbar, import form, table and drawings.
+
+    @copyright  2026 Boban Blagojević
+    @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    Context variables required for this template:
+    * uniqid - prefix of the ids
+    * label - accessible name
+    * toolbar - the plan can be changed
+    * free - everything in it can be changed
+    * wbs - it is a work breakdown structure
+    * schedule - it is a schedule
+    * views - region, title: the drawings
+
+    Example context (json):
+    {
+        "uniqid": "projectlab-plan-1",
+        "label": "Schedule: library",
+        "toolbar": true,
+        "free": true,
+        "wbs": false,
+        "schedule": true,
+        "views": [{"region": "gantt", "title": "Gantt chart"}]
+    }
+}}
+<div class="filter-projectlab-planeditor" role="group" aria-label="{{label}}">
+    {{#toolbar}}
+    <div class="filter-projectlab-toolbar" role="group" aria-label="{{#str}}editor_toolbar, filter_projectlab{{/str}}">
+        {{#free}}
+        <div class="filter-projectlab-tools">
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-action="add">{{#wbs}}{{#str}}plan_addroot, filter_projectlab{{/str}}{{/wbs}}{{#schedule}}{{#str}}plan_addactivity, filter_projectlab{{/str}}{{/schedule}}</button>
+            {{#schedule}}
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-action="baseline">{{#str}}plan_baseline, filter_projectlab{{/str}}</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-action="details"
+                aria-pressed="false">{{#str}}plan_details, filter_projectlab{{/str}}</button>
+            {{/schedule}}
+        </div>
+        {{/free}}
+        <div class="filter-projectlab-tools">
+            <button type="button" class="btn btn-sm btn-secondary" data-action="undo">{{#str}}editor_undo, filter_projectlab{{/str}}</button>
+            <button type="button" class="btn btn-sm btn-secondary" data-action="redo">{{#str}}editor_redo, filter_projectlab{{/str}}</button>
+        </div>
+        <div class="filter-projectlab-tools">
+            {{#free}}
+            <button type="button" class="btn btn-sm btn-link" data-action="import" aria-expanded="false"
+                aria-controls="{{uniqid}}-import">{{#str}}editor_import, filter_projectlab{{/str}}</button>
+            {{#wbs}}
+            <button type="button" class="btn btn-sm btn-link" data-action="activities">{{#str}}plan_activities, filter_projectlab{{/str}}</button>
+            {{/wbs}}
+            {{/free}}
+            <button type="button" class="btn btn-sm btn-link" data-action="json">{{#str}}editor_exportjson, filter_projectlab{{/str}}</button>
+            <button type="button" class="btn btn-sm btn-link" data-action="csv">{{#str}}plan_exportcsv, filter_projectlab{{/str}}</button>
+            <button type="button" class="btn btn-sm btn-link" data-action="svg">{{#str}}editor_exportsvg, filter_projectlab{{/str}}</button>
+            <button type="button" class="btn btn-sm btn-link" data-action="png">{{#str}}editor_exportpng, filter_projectlab{{/str}}</button>
+        </div>
+    </div>
+    {{/toolbar}}
+    {{#free}}
+    <div class="filter-projectlab-import" id="{{uniqid}}-import" data-region="import" hidden>
+        <label for="{{uniqid}}-file">{{#str}}editor_importfile, filter_projectlab{{/str}}</label>
+        <input type="file" class="form-control-file" id="{{uniqid}}-file" data-region="file"
+            accept=".json,application/json">
+        <label for="{{uniqid}}-text">{{#str}}editor_importtext, filter_projectlab{{/str}}</label>
+        <textarea class="form-control" id="{{uniqid}}-text" data-region="text" rows="4" spellcheck="false"></textarea>
+        <button type="button" class="btn btn-sm btn-primary" data-action="importtext">{{#str}}editor_importdo, filter_projectlab{{/str}}</button>
+    </div>
+    {{/free}}
+    <p class="filter-projectlab-status" data-region="message" role="alert"></p>
+    <div data-region="sheet"></div>
+    <p class="filter-projectlab-status" data-region="summary" role="status"></p>
+    {{#views}}
+    <h4 class="h6 filter-projectlab-viewtitle">{{title}}</h4>
+    <div class="filter-projectlab-scroll" data-region="{{region}}" tabindex="0" role="group" aria-label="{{title}}"></div>
+    {{/views}}
+</div>

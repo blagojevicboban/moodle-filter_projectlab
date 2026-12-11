@@ -31,7 +31,12 @@ const MAX_SIDE = 4096;
 const STYLE = 'text{font:13px sans-serif;fill:#1b1f23}' +
     '.projectlab-box,.projectlab-hollow{fill:#fff;stroke:#1b1f23}.projectlab-filled{fill:#1b1f23;stroke:#1b1f23}' +
     '.projectlab-relation,.projectlab-figure,.projectlab-open{stroke:#1b1f23;stroke-width:1.2;fill:none}' +
-    '.projectlab-boundary,.projectlab-frame{fill:none;stroke:#1b1f23}.projectlab-area{fill:none;stroke:none}';
+    '.projectlab-boundary,.projectlab-frame{fill:none;stroke:#1b1f23}.projectlab-area{fill:none;stroke:none}' +
+    '.projectlab-small{font-size:11px}.projectlab-grid{stroke:#d5d9de;fill:none}' +
+    '.projectlab-link-line,.projectlab-float{stroke:#5a6270;fill:none}.projectlab-float{stroke-dasharray:3 2}' +
+    '.projectlab-bar{fill:#8fb8de;stroke:#1b1f23}.projectlab-bar.projectlab-critical{fill:#e0776c}' +
+    '.projectlab-box.projectlab-critical,.projectlab-open.projectlab-critical{stroke:#ca3120;stroke-width:2.5}' +
+    '.projectlab-baseline{fill:#8a929e}';
 
 /**
  * Save a blob as a file.
@@ -88,6 +93,11 @@ export const downloadSvg = (model, name) => {
  */
 export const downloadPng = (model, name) => {
     const {text, width, height} = standaloneSvg(model);
+    return picture({text, width, height}, name);
+};
+
+// Draw an SVG document on a canvas and save it as PNG.
+const picture = ({text, width, height}, name) => {
     const scale = Math.min(SCALE, MAX_SIDE / Math.max(width, height));
     return new Promise((resolve, reject) => {
         const image = new Image();
@@ -109,6 +119,31 @@ export const downloadPng = (model, name) => {
         image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(text);
     });
 };
+
+// A drawing with its own width and height as a standalone SVG document on white.
+const standalone = (svg) => {
+    const width = Number(svg.getAttribute('width'));
+    const height = Number(svg.getAttribute('height'));
+    svg.removeAttribute('class');
+    svg.insertBefore(node('rect', {width, height, fill: '#fff'}), svg.firstChild);
+    svg.insertBefore(node('style', {}, STYLE), svg.firstChild);
+    return {text: new XMLSerializer().serializeToString(svg), width, height};
+};
+
+/**
+ * @param {SVGElement} svg a new drawing of a plan, changed by this
+ * @param {string} name file name without extension
+ */
+export const downloadDrawing = (svg, name) => {
+    download(new Blob([standalone(svg).text], {type: 'image/svg+xml;charset=utf-8'}), `${name}.svg`);
+};
+
+/**
+ * @param {SVGElement} svg a new drawing of a plan, changed by this
+ * @param {string} name file name without extension
+ * @returns {Promise<void>}
+ */
+export const downloadDrawingPng = (svg, name) => picture(standalone(svg), name);
 
 /**
  * @param {Object} model

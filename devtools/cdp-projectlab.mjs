@@ -2,14 +2,15 @@
 // Opens the test page of projectlabtest.php, draws in its editor with the mouse, opens the TinyMCE dialog, answers and
 // edits the sample question and repeats the editor on a phone with touch, with a screenshot of each.
 // Usage: MOODLE_USER=admin MOODLE_PASS=... node cdp-projectlab.mjs <page> <preview> <edit form> <output folder>
-// The three URLs are the lines projectlabtest.php prints.
+//     [<wbs preview> <cpm preview> <schedule preview> <schedule edit form>]
+// The URLs are the lines projectlabtest.php prints; with the last four the plans are tried too.
 // BROWSER names the Chrome or Edge executable (default: Edge on Windows).
 import {spawn} from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-const [url, preview, editform, out] = process.argv.slice(2);
+const [url, preview, editform, out, wbsview, cpmview, ganttview, ganttform] = process.argv.slice(2);
 const {MOODLE_USER, MOODLE_PASS} = process.env;
 if (!url || !preview || !editform || !out || !MOODLE_USER || !MOODLE_PASS) {
     throw new Error('Usage: MOODLE_USER=... MOODLE_PASS=... node cdp-projectlab.mjs <page> <preview> <edit form> <output folder>');
@@ -105,6 +106,98 @@ const draw = async(device) => {
     await tap(`${editor} [data-action="undo"]`);
     await tap(`${editor} [data-action="undo"]`);
     check(await count(elements) === before[0] && await count(relations) === before[1], `${device}: undo`);
+};
+
+const planeditor = '.filter-projectlab-planeditor';
+const type = async(selector, value) => {
+    await evaluate(`(() => {
+        const input = document.querySelector(${JSON.stringify(selector)});
+        input.value = ${JSON.stringify(String(value))};
+        input.dispatchEvent(new Event('change', {bubbles: true}));
+    })()`);
+    await sleep(400);
+};
+const textOf = (selector) => evaluate(`document.querySelector(${JSON.stringify(selector)})?.textContent || ''`);
+
+// Finish the previewed question and wait for its mark.
+const finish = async(what) => {
+    await evaluate(`window.projectlabold = true; document.querySelector('[name="finish"]').click()`);
+    await waitFor('!window.projectlabold && document.readyState === "complete"', `the grading of ${what}`);
+    await sleep(1500);
+    check(await count('.que.projectlab.correct') === 1, `${what}: the right answer gets the full mark`);
+};
+
+const plans = async() => {
+    const wbs = `.projectlab-embed:nth-of-type(8) ${planeditor}`;
+    const plan = `.projectlab-embed:nth-of-type(9) ${planeditor}`;
+    await goto(url);
+    await waitFor(`document.querySelectorAll('${planeditor} tbody tr').length === 20`, 'the two plan editors');
+    await centre(wbs, 0.5, 0);
+    await screenshot('wbs.png');
+    await tap(`${wbs} [data-action="addchild"][data-id="design"]`);
+    check(await count(`${wbs} tbody tr`) === 14, 'wbs: a part is added');
+    await tap(`${wbs} [data-action="undo"]`);
+    check(await count(`${wbs} tbody tr`) === 13, 'wbs: undo');
+
+    await centre(plan, 0.5, 0);
+    check((await textOf(`${plan} [data-region="summary"]`)).includes('20 days'), 'schedule: the duration is 20 days');
+    await screenshot('schedule.png');
+    await type(`${plan} [data-key="C:duration"]`, 8);
+    check((await textOf(`${plan} [data-region="summary"]`)).includes('A, B, C, E, F'), 'schedule: C becomes critical');
+    await type(`${plan} [data-key="A:after"]`, 'F');
+    check((await textOf(`${plan} [data-region="message"]`)) !== '' &&
+        await evaluate(`document.querySelector('${plan} [data-key="A:after"]').value === ''`), 'schedule: a cycle is refused');
+    await centre(`${plan} [data-region="gantt"]`);
+    await screenshot('gantt.png');
+    const bar = await centre(`${plan} [data-bar="G"] rect`, 0.3, 0.5);
+    await send('Input.dispatchMouseEvent', {type: 'mousePressed', ...bar, button: 'left', clickCount: 1});
+    await send('Input.dispatchMouseEvent', {type: 'mouseMoved', x: bar.x + 52, y: bar.y, button: 'left', buttons: 1});
+    await send('Input.dispatchMouseEvent', {type: 'mouseReleased', x: bar.x + 52, y: bar.y, button: 'left', clickCount: 1});
+    await sleep(500);
+    check(await evaluate(`document.querySelector('${plan} [data-key="G:delay"]').value === '15'`),
+        'schedule: dragging a bar delays the activity');
+    await centre(`${plan} [data-region="network"]`);
+    await screenshot('network.png');
+    await centre(`${plan} [data-region="load"]`);
+    await screenshot('load.png');
+
+    await goto(wbsview);
+    await waitFor(`!!document.querySelector('${planeditor} [data-action="importtext"]')`, 'the wbs question');
+    await tap(`${planeditor} [data-action="import"]`);
+    await evaluate(`document.querySelector('${planeditor} [data-region="text"]').value = JSON.stringify({
+        schema: 'projectlab-plan-v1', kind: 'wbs', items: [{id: 'p', name: 'Library'},
+        {id: 'a', name: 'Analysis', parent: 'p'}, {id: 'b', name: 'Planning', parent: 'p'}]})`);
+    await tap(`${planeditor} [data-action="importtext"]`);
+    await screenshot('wbs-question.png');
+    await finish('wbs question');
+
+    await goto(cpmview);
+    await waitFor(`!!document.querySelector('${planeditor} [data-key="A:es"]')`, 'the cpm question');
+    for (const [row, es, float, critical] of [['A', 0, 0, true], ['B', 2, 0, true], ['C', 2, 2, false]]) {
+        await type(`[data-key="${row}:es"]`, es);
+        await type(`[data-key="${row}:float"]`, float);
+        if (critical) {
+            await tap(`[data-key="${row}:critical"]`);
+        }
+    }
+    await type('[data-key=":projectduration"]', 7);
+    await screenshot('cpm-question.png');
+    await finish('cpm question');
+    await screenshot('cpm-review.png');
+
+    await goto(ganttview);
+    await waitFor(`!!document.querySelector('${planeditor} [data-key="B:duration"]')`, 'the schedule question');
+    await type('[data-key="B:duration"]', 4);
+    await screenshot('gantt-question.png');
+    await finish('schedule question');
+    await screenshot('gantt-review.png');
+
+    await goto(ganttform);
+    await waitFor(`document.querySelectorAll('${planeditor} tbody tr').length === 6`, 'the two schedules of the form');
+    await centre('#qtype-projectlab-referencediagram', 0.5, 0);
+    await screenshot('gantt-form.png');
+    check(await evaluate('document.documentElement.scrollWidth <= window.innerWidth'),
+        'schedule form: the tables stay inside the page');
 };
 
 try {
@@ -226,6 +319,10 @@ try {
     await centre('#qtype-projectlab-referencediagram', 0.5, 0.5);
     await screenshot('form.png');
 
+    if (ganttform) {
+        await plans();
+    }
+
     await send('Emulation.setDeviceMetricsOverride', {width: 390, height: 844, deviceScaleFactor: 2, mobile: true});
     await send('Emulation.setTouchEmulationEnabled', {enabled: true});
     touch = true;
@@ -237,6 +334,10 @@ try {
     await draw('touch');
     await centre('.filter-projectlab-toolbar');
     await screenshot('phone.png');
+    if (ganttform) {
+        await centre(`.projectlab-embed:nth-of-type(9) ${planeditor}`, 0.5, 0);
+        await screenshot('phone-schedule.png');
+    }
 
     console.log(problems.length ? `Browser errors:\n${problems.join('\n')}` : 'No browser errors');
     process.exitCode = problems.length ? 1 : 0;

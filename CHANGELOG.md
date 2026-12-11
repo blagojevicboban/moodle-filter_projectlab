@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0 (not released)
+
+- Plans in the new format `projectlab-plan-v1`: work breakdown structures and schedules, with ready and blank presets.
+- WBS editor: structure table with codes, effort and dictionary, tree chart, work packages exported as activities.
+- Schedule editor: activities with predecessors typed as text (FS, SS, FF, SF and lags), critical path and floats, network diagram, Gantt chart with draggable bars and baseline, resource load, three-point estimates, crashing costs, calendar with holidays.
+- JSON, CSV, SVG and PNG export of plans.
+
 ## 0.3.0 (not released)
 
 - Sequence diagrams (calls, replies, creation, `loop`, `opt`, `alt` and `else`), activity diagrams (decisions, forks, swimlanes), component and deployment diagrams, each with a ready and a blank preset.

@@ -14,7 +14,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Ready diagrams: two finished examples and two empty canvases to draw on.
+ * Ready diagrams and plans: a finished example and an empty one of every kind.
  *
  * @module     filter_projectlab/presets
  * @copyright  2026 Boban Blagojević
@@ -22,6 +22,10 @@
  */
 
 const empty = (kind) => ({schema: 'projectlab-uml-v1', kind, elements: [], relations: []});
+
+const plan = (kind, more) => ({schema: 'projectlab-plan-v1', kind, ...more});
+
+const work = (id, name, parent, effort) => (parent === null ? {id, name, effort} : {id, name, parent, effort});
 
 /** Diagrams by preset name; the title of a preset is the string preset_<name with underscores>. */
 export const PRESETS = {
@@ -139,6 +143,37 @@ export const PRESETS = {
             {type: 'association', from: 'server', to: 'data', name: 'TCP'},
         ],
     },
+    'wbs-library': plan('wbs', {
+        items: [
+            work('p', 'Library system', null, 44),
+            work('analysis', 'Analysis', 'p', 8),
+            work('interviews', 'Interviews', 'analysis', 3),
+            work('spec', 'Specification', 'analysis', 5),
+            work('design', 'Design', 'p', 10),
+            work('database', 'Database model', 'design', 4),
+            work('screens', 'Screens', 'design', 6),
+            work('build', 'Development', 'p', 18),
+            work('catalog', 'Catalog', 'build', 8),
+            work('loans', 'Loans', 'build', 10),
+            work('testing', 'Testing', 'p', 8),
+            work('testplan', 'Test plan', 'testing', 2),
+            work('tests', 'Tests', 'testing', 6),
+        ],
+    }),
+    'schedule-library': plan('schedule', {
+        calendar: {start: '2026-03-02', workdays: [1, 2, 3, 4, 5]},
+        activities: [
+            {id: 'A', name: 'Requirements', duration: 3, who: ['Ana']},
+            {id: 'B', name: 'Design', duration: 4, after: [{id: 'A'}], who: ['Ana']},
+            {id: 'C', name: 'Database', duration: 5, after: [{id: 'B'}], who: ['Boris']},
+            {id: 'D', name: 'User interface', duration: 6, after: [{id: 'B'}], who: ['Vesna']},
+            {id: 'E', name: 'Integration', duration: 3, after: [{id: 'C'}, {id: 'D'}], who: ['Boris']},
+            {id: 'F', name: 'Testing', duration: 4, after: [{id: 'E'}], who: ['Ana']},
+            {id: 'G', name: 'User manual', duration: 3, after: [{id: 'D'}], who: ['Vesna']},
+        ],
+    }),
+    'wbs-blank': plan('wbs', {items: []}),
+    'schedule-blank': plan('schedule', {activities: []}),
     'uml-class-blank': empty('class'),
     'uml-usecase-blank': empty('usecase'),
     'uml-sequence-blank': empty('sequence'),

@@ -7,6 +7,13 @@
 
 ## Otvoreno
 
+- Mrežni dijagram ređa kutije po dubini; kod većih mreža strelice koje preskaču kolonu mogu da pređu preko kutije.
+- Gantov dijagram prikazuje radne dane (vikendi i praznici se ne crtaju), datumi su ispisani na svakom petom danu.
+- Na telefonu su nazivi aktivnosti na Gantu široki koliko i pola ekrana; vremenska osa se prevlači prstom.
+- Prevlačenje trake na Gantu na dodir nije isprobano (proveren je samo miš).
+- Zavisnosti se zadaju u tabeli, ne prevlačenjem po Gantu.
+- Zadatak `cpm` ne traži izmenu zavisnosti do ciljnog trajanja (to pokriva samo skraćivanje u `gantt_target`).
+
 - Crtež koji učenik napravi na stranici (`data-mode="edit"`) se ne čuva na serveru; čuvanje rada dolazi uz timski rad
   (faza H) ili ranije, ako zatreba.
 - Na dijagramu slučajeva upotrebe oznaka «extend» dodiruje vrh strelice kada je veza kratka.

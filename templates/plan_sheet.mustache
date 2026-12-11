@@ -1,0 +1,88 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template filter_projectlab/plan_sheet
+
+    The table of a plan and the fields under it.
+
+    @copyright  2026 Boban Blagojević
+    @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    Context variables required for this template:
+    * head - column titles
+    * empty - there are no rows
+    * rows - id, cells (text, or input with row, field, key, value, label, type) and actions (action, id, symbol, title)
+    * fields - field, row, label, value, type
+
+    Example context (json):
+    {
+        "head": ["Id", "Name"],
+        "empty": false,
+        "rows": [{"id": "A", "cells": [{"text": "A"}, {"input": true, "row": "A", "field": "name", "value": "Design",
+            "label": "Name: A", "type": "text"}], "actions": []}],
+        "fields": [{"field": "start", "row": "", "label": "Start date", "value": "2026-03-02", "type": "date"}]
+    }
+}}
+{{^empty}}
+<div class="filter-projectlab-scroll">
+    <table class="table table-sm table-bordered filter-projectlab-table">
+        <thead>
+            <tr>
+                {{#head}}<th scope="col">{{.}}</th>{{/head}}
+            </tr>
+        </thead>
+        <tbody>
+            {{#rows}}
+            <tr data-id="{{id}}">
+                {{#cells}}
+                <td{{#critical}} class="filter-projectlab-criticalcell"{{/critical}}>
+                    {{#input}}
+                    {{#checkbox}}
+                    <input type="checkbox" data-row="{{row}}" data-field="{{field}}" data-key="{{row}}:{{field}}"
+                        data-answer aria-label="{{label}}" {{#checked}}checked{{/checked}} {{#readonly}}disabled{{/readonly}}>
+                    {{/checkbox}}
+                    {{^checkbox}}
+                    <input type="{{type}}" class="form-control form-control-sm {{#wide}}filter-projectlab-wide{{/wide}} filter-projectlab-indent{{indent}}"
+                        data-row="{{row}}" data-field="{{field}}" data-key="{{row}}:{{field}}" value="{{value}}"
+                        aria-label="{{label}}" {{#answer}}data-answer{{/answer}} {{#readonly}}readonly{{/readonly}}>
+                    {{/checkbox}}
+                    {{/input}}
+                    {{^input}}{{text}}{{/input}}
+                </td>
+                {{/cells}}
+                {{#actions.0}}
+                <td class="text-nowrap">
+                    {{#actions}}
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-action="{{action}}" data-id="{{id}}"
+                        data-key="{{id}}:{{action}}" title="{{title}}" aria-label="{{title}}">{{symbol}}</button>
+                    {{/actions}}
+                </td>
+                {{/actions.0}}
+            </tr>
+            {{/rows}}
+        </tbody>
+    </table>
+</div>
+{{/empty}}
+<div class="filter-projectlab-fields">
+    {{#fields}}
+    <label>{{label}}
+        <input type="{{type}}" class="form-control form-control-sm" data-field="{{field}}" data-row="{{row}}"
+            data-key="{{row}}:{{field}}" value="{{value}}" {{#answer}}data-answer{{/answer}} {{#readonly}}readonly{{/readonly}}>
+    </label>
+    {{/fields}}
+</div>

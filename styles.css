@@ -229,3 +229,153 @@
         min-width: 2.5rem;
     }
 }
+
+/* Plans: tables and drawings. */
+.filter-projectlab-viewtitle {
+    margin: 0.75rem 0 0.25rem;
+}
+
+.filter-projectlab-table {
+    width: auto;
+    margin-bottom: 0.25rem;
+}
+
+.filter-projectlab-table th,
+.filter-projectlab-table td {
+    vertical-align: middle;
+}
+
+.filter-projectlab-table input.form-control {
+    width: 5rem;
+}
+
+.filter-projectlab-table input.form-control.filter-projectlab-wide {
+    width: 12rem;
+}
+
+.filter-projectlab-table input.form-control.filter-projectlab-indent1 {
+    margin-left: 1rem;
+}
+
+.filter-projectlab-table input.form-control.filter-projectlab-indent2 {
+    margin-left: 2rem;
+}
+
+.filter-projectlab-table input.form-control.filter-projectlab-indent3 {
+    margin-left: 3rem;
+}
+
+.filter-projectlab-criticalcell {
+    color: #ca3120;
+    font-weight: 600;
+}
+
+.filter-projectlab-fields {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+}
+
+.filter-projectlab-plan {
+    display: block;
+    font-size: 13px;
+}
+
+.filter-projectlab-plan text {
+    fill: currentColor;
+}
+
+.filter-projectlab-plan .projectlab-small {
+    font-size: 11px;
+}
+
+.filter-projectlab-plan .projectlab-box {
+    fill: var(--bs-body-bg, #fff);
+    stroke: currentColor;
+}
+
+.filter-projectlab-plan .projectlab-open,
+.filter-projectlab-plan .projectlab-link-line,
+.filter-projectlab-plan .projectlab-float {
+    fill: none;
+    stroke: currentColor;
+}
+
+.filter-projectlab-plan .projectlab-link-line {
+    opacity: 0.6;
+}
+
+.filter-projectlab-plan .projectlab-float {
+    stroke-dasharray: 3 2;
+}
+
+.filter-projectlab-plan .projectlab-filled {
+    fill: currentColor;
+}
+
+.filter-projectlab-plan .projectlab-grid {
+    fill: none;
+    stroke: rgba(127, 140, 160, 0.3);
+}
+
+.filter-projectlab-plan .projectlab-bar {
+    fill: #8fb8de;
+    stroke: currentColor;
+}
+
+.filter-projectlab-plan .projectlab-bar.projectlab-critical {
+    fill: #e0776c;
+}
+
+.filter-projectlab-plan .projectlab-box.projectlab-critical,
+.filter-projectlab-plan .projectlab-open.projectlab-critical {
+    stroke: #ca3120;
+    stroke-width: 2.5;
+}
+
+.filter-projectlab-plan .projectlab-baseline {
+    fill: rgba(127, 140, 160, 0.9);
+}
+
+.filter-projectlab-plan .projectlab-load {
+    fill: transparent;
+    stroke: rgba(127, 140, 160, 0.45);
+}
+
+.filter-projectlab-plan .projectlab-load.projectlab-used {
+    fill: rgba(143, 184, 222, 0.5);
+}
+
+.filter-projectlab-plan .projectlab-load.projectlab-over {
+    fill: rgba(224, 119, 108, 0.7);
+}
+
+.filter-projectlab-plan [data-bar] {
+    cursor: grab;
+}
+
+.filter-projectlab-plan .projectlab-grip {
+    fill: currentColor;
+    opacity: 0.3;
+    cursor: ew-resize;
+}
+
+@media (max-width: 767.98px) {
+    .filter-projectlab-planeditor .filter-projectlab-table .btn {
+        min-height: 2.5rem;
+        min-width: 2.5rem;
+    }
+}
+
+/* A form column must not grow with the table of a plan: the table scrolls inside it. */
+.filter-projectlab-planeditor,
+.filter-projectlab-planeditor [data-region="sheet"] {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.felement:has(.qtype-projectlab-diagram),
+.felement > .form-control-static:has(.qtype-projectlab-diagram) {
+    min-width: 0;
+    width: 100%;
+}

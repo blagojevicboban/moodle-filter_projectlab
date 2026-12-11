@@ -21,6 +21,7 @@ $content = $embed('uml-class-library') . $embed('uml-class-library', ' data-mode
 foreach (['sequence', 'activity', 'component', 'deployment'] as $kind) {
     $content .= $embed("uml-{$kind}-library", ' data-mode="edit"');
 }
+$content .= $embed('wbs-library', ' data-mode="edit"') . $embed('schedule-library', ' data-mode="edit"');
 $name = 'FS test ProjectLab';
 $page = $DB->get_record('page', ['course' => $course->id, 'name' => $name]);
 if ($page) {
@@ -68,6 +69,28 @@ if (question_bank::is_qtype_installed('projectlab')) {
         $question = question_bank::get_qtype('projectlab')->save_question($new, $form);
     }
     echo $CFG->wwwroot . '/question/bank/previewquestion/preview.php?cmid=' . $bank->id . '&id=' . $question->id . PHP_EOL;
+    echo $CFG->wwwroot . '/question/bank/editquestion/question.php?cmid=' . $bank->id . '&id=' . $question->id . PHP_EOL;
+}
+// One question of each check of plans: their previews and the editing form of the last.
+if (question_bank::is_qtype_installed('projectlab')) {
+    // The test questions without PHPUnit, which their base class belongs to.
+    if (!class_exists('question_test_helper')) {
+        // phpcs:ignore moodle.Files.LineLength, PSR1.Classes.ClassDeclaration
+        abstract class question_test_helper {}
+    }
+    require_once($CFG->dirroot . '/question/type/projectlab/tests/helper.php');
+    $helper = new qtype_projectlab_test_helper();
+    foreach (['wbs', 'cpm', 'gantt'] as $which) {
+        $form = $helper->{"get_projectlab_question_form_data_{$which}"}();
+        $form->name = "FS test ProjectLab {$which}";
+        $question = $DB->get_record_sql($sql, [$category->id, $form->name], IGNORE_MULTIPLE);
+        if (!$question) {
+            $form->category = $category->id . ',' . $context->id;
+            $new = (object)['category' => $category->id, 'qtype' => 'projectlab', 'createdby' => $USER->id];
+            $question = question_bank::get_qtype('projectlab')->save_question($new, $form);
+        }
+        echo $CFG->wwwroot . '/question/bank/previewquestion/preview.php?cmid=' . $bank->id . '&id=' . $question->id . PHP_EOL;
+    }
     echo $CFG->wwwroot . '/question/bank/editquestion/question.php?cmid=' . $bank->id . '&id=' . $question->id . PHP_EOL;
 }
 purge_all_caches();
