@@ -18,6 +18,9 @@ filter_set_global_state('projectlab', TEXTFILTER_ON);
 $embed = fn($preset, $more = '') => '<div class="projectlab-embed" data-projectlab="1" data-preset="' . $preset . '"'
     . $more . '></div>';
 $content = $embed('uml-class-library') . $embed('uml-class-library', ' data-mode="edit"') . $embed('uml-usecase-library');
+foreach (['sequence', 'activity', 'component', 'deployment'] as $kind) {
+    $content .= $embed("uml-{$kind}-library", ' data-mode="edit"');
+}
 $name = 'FS test ProjectLab';
 $page = $DB->get_record('page', ['course' => $course->id, 'name' => $name]);
 if ($page) {

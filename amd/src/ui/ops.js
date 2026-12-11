@@ -21,8 +21,8 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {LIMITS, isMultiplicity} from '../engine/uml/model';
-import {box, layout, SYSTEM} from './layout';
+import {LIMITS, AREAS, CONTAINERS, FRAGMENTS, NAMELESS, UNCONNECTABLE, isMultiplicity} from '../engine/uml/model';
+import {box, layout, AREA} from './layout';
 
 export const GRID = 20;
 
@@ -39,7 +39,7 @@ export const snap = (value) => clamp(Math.round(value / GRID) * GRID);
 const cut = (text, max) => Array.from(text).slice(0, max).join('');
 
 /**
- * A copy of a diagram where every element has a position, and a system boundary a size.
+ * A copy of a diagram where every element has a position, and an area a size.
  *
  * @param {Object} model a valid diagram
  * @returns {Object}
@@ -50,7 +50,7 @@ export const prepare = (model) => {
         const element = copy.elements[i];
         element.x = b.x;
         element.y = b.y;
-        if (element.type === 'system') {
+        if (AREAS.includes(element.type)) {
             element.w = b.width;
             element.h = b.height;
         }
@@ -66,23 +66,43 @@ const freeId = (taken, prefix) => {
     return `${prefix}${n}`;
 };
 
+// In a sequence diagram: no else outside an alternative, no message in a fragment that is gone.
+const tidySequence = (model) => {
+    const typeOf = new Map(model.elements.map((e) => [e.id, e.type]));
+    model.elements.forEach((e) => {
+        if (e.parent !== undefined && (e.type !== 'else' || typeOf.get(e.parent) !== 'alt')) {
+            delete e.parent;
+        }
+    });
+    model.relations.forEach((r) => {
+        if (r.fragment !== undefined && !FRAGMENTS.includes(typeOf.get(r.fragment))) {
+            delete r.fragment;
+        }
+    });
+};
+
 /**
- * Put every actor and use case into the system boundary that holds its centre.
+ * Put every element into the boundary, lane or node that holds its centre.
  *
  * @param {Object} model
  */
 export const assignParents = (model) => {
-    if (model.kind !== 'usecase') {
+    if (model.kind === 'sequence') {
+        tidySequence(model);
         return;
     }
-    const boxes = model.elements.map(box);
+    const container = CONTAINERS[model.kind];
+    if (!container) {
+        return;
+    }
+    const boxes = model.elements.map((e, i) => box(e, i, model.kind));
     model.elements.forEach((element, i) => {
-        if (element.type === 'system') {
+        if (element.type === container) {
             return;
         }
         const x = boxes[i].x + boxes[i].width / 2;
         const y = boxes[i].y + boxes[i].height / 2;
-        const parent = boxes.find((s) => s.type === 'system' && x >= s.x && x <= s.x + s.width && y >= s.y &&
+        const parent = boxes.find((s) => s.type === container && x >= s.x && x <= s.x + s.width && y >= s.y &&
             y <= s.y + s.height);
         if (parent) {
             element.parent = parent.id;
@@ -100,10 +120,14 @@ export const assignParents = (model) => {
  * @param {number} x
  * @param {number} y
  * @param {string} name the name of the type, used to make a new name such as "Class 2"
- * @returns {string|null} the id, or null when the diagram is full
+ * @returns {string|null} the id, or null when the diagram is full or an else has no alternative to belong to
  */
 export const addElement = (model, type, x, y, name) => {
     if (model.elements.length >= LIMITS.elements) {
+        return null;
+    }
+    const alternative = type === 'else' ? model.elements.filter((e) => e.type === 'alt').pop() : null;
+    if (type === 'else' && !alternative) {
         return null;
     }
     const names = new Set(model.elements.map((e) => e.name));
@@ -112,10 +136,15 @@ export const addElement = (model, type, x, y, name) => {
         n++;
     }
     const id = freeId(new Set(model.elements.map((e) => e.id)), 'e');
-    const element = {id, type, name: cut(`${name} ${n}`, LIMITS.name), x: snap(x), y: snap(y)};
-    if (type === 'system') {
-        element.w = SYSTEM.w;
-        element.h = SYSTEM.h;
+    // Control nodes and fragments start without a name: theirs is a question or a guard, if any.
+    const text = NAMELESS.includes(type) ? '' : cut(`${name} ${n}`, LIMITS.name);
+    const element = {id, type, name: text, x: snap(x), y: model.kind === 'sequence' ? 0 : snap(y)};
+    if (AREAS.includes(type)) {
+        element.w = AREA[type].w;
+        element.h = AREA[type].h;
+    }
+    if (alternative) {
+        element.parent = alternative.id;
     }
     model.elements.push(element);
     assignParents(model);
@@ -129,18 +158,18 @@ export const addElement = (model, type, x, y, name) => {
  * @param {string} type
  * @param {string} from element id
  * @param {string} to element id
- * @returns {number} the index of the relation, or -1 when the diagram is full or an end is a system boundary
+ * @returns {number} the index of the relation, or -1 when the diagram is full or an end cannot be connected
  */
 export const addRelation = (model, type, from, to) => {
     const ends = [from, to].map((id) => model.elements.find((e) => e.id === id));
-    if (model.relations.length >= LIMITS.relations || ends.some((e) => !e || e.type === 'system')) {
+    if (model.relations.length >= LIMITS.relations || ends.some((e) => !e || UNCONNECTABLE.includes(e.type))) {
         return -1;
     }
     return model.relations.push({type, from, to}) - 1;
 };
 
 /**
- * Move elements by a distance; a system boundary takes along what is inside it.
+ * Move elements by a distance; an area takes along what is inside it. Lifelines only move sideways.
  *
  * @param {Object} model
  * @param {Iterable<string>} ids
@@ -150,14 +179,14 @@ export const addRelation = (model, type, from, to) => {
 export const move = (model, ids, dx, dy) => {
     const moved = new Set(ids);
     model.elements.forEach((e) => {
-        if (e.parent !== undefined && moved.has(e.parent)) {
+        if (e.parent !== undefined && moved.has(e.parent) && e.type !== 'else') {
             moved.add(e.id);
         }
     });
     const chosen = model.elements.filter((e) => moved.has(e.id));
     // The group stops at the border as a whole.
     const x = Math.max(dx, -Math.min(...chosen.map((e) => e.x)));
-    const y = Math.max(dy, -Math.min(...chosen.map((e) => e.y)));
+    const y = model.kind === 'sequence' ? 0 : Math.max(dy, -Math.min(...chosen.map((e) => e.y)));
     chosen.forEach((e) => {
         e.x = snap(e.x + x);
         e.y = snap(e.y + y);
@@ -166,7 +195,7 @@ export const move = (model, ids, dx, dy) => {
 };
 
 /**
- * Resize a system boundary.
+ * Resize a boundary, a lane or a node.
  *
  * @param {Object} model
  * @param {string} id
@@ -174,7 +203,7 @@ export const move = (model, ids, dx, dy) => {
  * @param {number} h
  */
 export const resize = (model, id, w, h) => {
-    const element = model.elements.find((e) => e.id === id && e.type === 'system');
+    const element = model.elements.find((e) => e.id === id && AREAS.includes(e.type));
     if (element) {
         const side = (v, old) => (Number.isFinite(v) ? Math.max(LIMITS.minSystem, snap(v)) : old);
         element.w = side(w, element.w);
@@ -212,12 +241,15 @@ export const setElement = (model, id, field, value) => {
         return false;
     }
     if (field === 'name') {
-        if (value.trim() === '') {
+        if (value.trim() === '' && !NAMELESS.includes(element.type)) {
             return false;
         }
         element.name = cut(value.trim(), LIMITS.name);
     } else if (field === 'type') {
         element.type = value;
+        if (element.name === '' && !NAMELESS.includes(value)) {
+            element.name = value;
+        }
     } else if (field === 'attrs' || field === 'ops') {
         element[field] = value.split('\n').map((line) => cut(line.trim(), LIMITS.member)).filter(Boolean)
             .slice(0, LIMITS.members);
@@ -231,7 +263,7 @@ export const setElement = (model, id, field, value) => {
  *
  * @param {Object} model
  * @param {number} index
- * @param {string} field type, name, roleFrom, roleTo, multFrom or multTo
+ * @param {string} field type, name, roleFrom, roleTo, multFrom, multTo or fragment
  * @param {string} value
  * @returns {boolean} false when the value is refused
  */
@@ -249,6 +281,23 @@ export const setRelation = (model, index, field, value) => {
         relation[field] = cut(text, LIMITS.name);
     }
     return true;
+};
+
+/**
+ * Move a message earlier or later.
+ *
+ * @param {Object} model
+ * @param {number} index
+ * @param {number} step -1 or 1
+ * @returns {number} the new index of the relation
+ */
+export const shift = (model, index, step) => {
+    const to = index + step;
+    if (!model.relations[index] || !model.relations[to]) {
+        return index;
+    }
+    [model.relations[index], model.relations[to]] = [model.relations[to], model.relations[index]];
+    return to;
 };
 
 /**
@@ -293,12 +342,17 @@ export const fragment = (model, ids) => {
             }
         });
         copy.relations = copy.relations.filter((r) => chosen.has(r.from) && chosen.has(r.to));
+        copy.relations.forEach((r) => {
+            if (r.fragment !== undefined && !chosen.has(r.fragment)) {
+                delete r.fragment;
+            }
+        });
     }
     return copy;
 };
 
 /**
- * Add a fragment to a diagram of the same kind, with new ids; into an empty diagram it keeps its positions.
+ * Add a part to a diagram of the same kind, with new ids; into an empty diagram it keeps its positions.
  *
  * @param {Object} model
  * @param {Object} part a valid diagram
@@ -310,10 +364,10 @@ export const merge = (model, part) => {
         return null;
     }
     const added = prepare(part);
-    // Below what is already there.
-    const offset = model.elements.length
-        ? Math.ceil((layout(model).height + 2 * GRID) / GRID) * GRID - Math.min(...added.elements.map((e) => e.y), 0)
-        : 0;
+    // Below what is already there; lifelines beside it.
+    const sideways = model.kind === 'sequence';
+    const side = sideways ? 'width' : 'height';
+    const offset = model.elements.length ? Math.ceil((layout(model)[side] + 2 * GRID) / GRID) * GRID : 0;
     const taken = new Set(model.elements.map((e) => e.id));
     const ids = new Map();
     added.elements.forEach((e) => {
@@ -321,9 +375,11 @@ export const merge = (model, part) => {
         taken.add(id);
         ids.set(e.id, id);
     });
-    added.elements.forEach((e) => model.elements.push({...e, id: ids.get(e.id), y: clamp(e.y + offset),
+    added.elements.forEach((e) => model.elements.push({...e, id: ids.get(e.id),
+        ...(sideways ? {x: clamp(e.x + offset)} : {y: clamp(e.y + offset)}),
         ...(e.parent === undefined ? {} : {parent: ids.get(e.parent)})}));
-    added.relations.forEach((r) => model.relations.push({...r, from: ids.get(r.from), to: ids.get(r.to)}));
+    added.relations.forEach((r) => model.relations.push({...r, from: ids.get(r.from), to: ids.get(r.to),
+        ...(r.fragment === undefined ? {} : {fragment: ids.get(r.fragment)})}));
     assignParents(model);
     return Array.from(ids.values());
 };

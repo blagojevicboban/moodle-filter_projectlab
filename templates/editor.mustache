@@ -27,13 +27,15 @@
     * label - accessible name of the canvas
     * elements - type, name: the element types of this kind of diagram
     * relations - type, name: its relation types
+    * code - the diagram can be turned into a code skeleton
 
     Example context (json):
     {
         "uniqid": "projectlab-editor-1",
         "label": "Class diagram: library",
         "elements": [{"type": "class", "name": "Class"}],
-        "relations": [{"type": "association", "name": "Association"}]
+        "relations": [{"type": "association", "name": "Association"}],
+        "code": true
     }
 }}
 <div class="filter-projectlab-editor">
@@ -69,6 +71,10 @@
             <button type="button" class="btn btn-sm btn-link" data-action="json">{{#str}}editor_exportjson, filter_projectlab{{/str}}</button>
             <button type="button" class="btn btn-sm btn-link" data-action="svg">{{#str}}editor_exportsvg, filter_projectlab{{/str}}</button>
             <button type="button" class="btn btn-sm btn-link" data-action="png">{{#str}}editor_exportpng, filter_projectlab{{/str}}</button>
+            {{#code}}
+            <button type="button" class="btn btn-sm btn-link" data-action="code" aria-expanded="false"
+                aria-controls="{{uniqid}}-code">{{#str}}editor_code, filter_projectlab{{/str}}</button>
+            {{/code}}
         </div>
     </div>
     <div class="filter-projectlab-import" id="{{uniqid}}-import" data-region="import" hidden>
@@ -79,6 +85,20 @@
         <textarea class="form-control" id="{{uniqid}}-text" data-region="text" rows="4" spellcheck="false"></textarea>
             <button type="button" class="btn btn-sm btn-primary" data-action="importtext">{{#str}}editor_importdo, filter_projectlab{{/str}}</button>
     </div>
+    {{#code}}
+    <div class="filter-projectlab-code" id="{{uniqid}}-code" data-region="code" hidden>
+        <label for="{{uniqid}}-language">{{#str}}editor_language, filter_projectlab{{/str}}</label>
+        <select class="custom-select custom-select-sm form-select form-select-sm" id="{{uniqid}}-language"
+            data-region="language">
+            <option value="csharp">C#</option>
+            <option value="java">Java</option>
+            <option value="python">Python</option>
+        </select>
+        <textarea class="form-control text-monospace font-monospace" data-region="source" rows="12" readonly
+            spellcheck="false" aria-label="{{#str}}editor_code, filter_projectlab{{/str}}"></textarea>
+        <button type="button" class="btn btn-sm btn-secondary" data-action="codedownload">{{#str}}editor_codesave, filter_projectlab{{/str}}</button>
+    </div>
+    {{/code}}
     <p class="filter-projectlab-status" data-region="status" role="status"></p>
     <div class="filter-projectlab-main">
         <div class="filter-projectlab-canvas" data-region="canvas" tabindex="0" role="group" aria-label="{{label}}"></div>

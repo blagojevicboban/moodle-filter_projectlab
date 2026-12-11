@@ -25,12 +25,13 @@
  */
 
 import {ratio} from '../fixed';
+import {NAMELESS} from './model';
 
 /** Weights and the penalty (times 1000) used when the question gives none. */
 export const DEFAULTS = {element: 2, relation: 2, member: 1, penalty: 500};
 
 /** Aspects in the order they are reported. */
-const ASPECTS = ['type', 'parent', 'visibility', 'params', 'direction', 'multFrom', 'multTo'];
+const ASPECTS = ['type', 'parent', 'visibility', 'params', 'direction', 'multFrom', 'multTo', 'name', 'order', 'fragment'];
 
 // Only the white space that PHP trim() removes as well.
 const trimmed = (line) => line.replace(/^[ \t\r\n]+|[ \t\r\n]+$/g, '');
@@ -65,6 +66,15 @@ export const canonMultiplicity = (text) => {
     const number = (n) => (n === '*' ? '*' : String(Number(n)));
     return `${number(lower)}..${number(upper === undefined ? lower : upper)}`;
 };
+
+/**
+ * The canonical form of the text of a message or of the guard of a flow: without the arguments of a call and without
+ * the square brackets of a guard.
+ *
+ * @param {string|undefined} text
+ * @returns {string}
+ */
+export const canonLabel = (text) => canonName(trimmed(text || '').replace(/^\[|\]$/g, '').split('(')[0]);
 
 // Split at the commas that are not inside the angle brackets of a generic type.
 const splitParams = (text) => {
@@ -155,6 +165,82 @@ const settings = (options) => {
     };
 };
 
+// Control nodes and fragments of the same family may be paired with each other, as an element of a wrong type.
+const family = (type) => {
+    if (type === 'decision' || type === 'fork') {
+        return 'branch';
+    }
+    return type === 'loop' || type === 'opt' || type === 'alt' ? 'fragment' : type;
+};
+
+// What a nameless element shares with another: its relations to paired elements, or the messages inside a fragment.
+const shared = (reference, answer, pairs, element, other) => {
+    const mate = new Map();
+    pairs.forEach((a, r) => mate.set(reference.elements[r].id, answer.elements[a].id));
+    const used = new Set();
+    let count = 0;
+    reference.relations.forEach((wanted) => {
+        let match;
+        if (wanted.fragment === element.id) {
+            match = (given) => given.fragment === other.id && given.from === mate.get(wanted.from) &&
+                given.to === mate.get(wanted.to) && canonLabel(given.name) === canonLabel(wanted.name);
+        } else if (wanted.from === element.id && wanted.to !== element.id) {
+            match = (given) => given.from === other.id && given.to === mate.get(wanted.to);
+        } else if (wanted.to === element.id && wanted.from !== element.id) {
+            match = (given) => given.to === other.id && given.from === mate.get(wanted.from);
+        } else {
+            return;
+        }
+        const i = answer.relations.findIndex((given, k) => !used.has(k) && match(given));
+        if (i >= 0) {
+            used.add(i);
+            count++;
+        }
+    });
+    return count;
+};
+
+// Pair the nameless elements: those that share the most first, of the same type before another type of the family;
+// the ones that share nothing are paired by type, in their order.
+const pairNameless = (reference, answer, pairs, used) => {
+    const open = (type) => {
+        const found = [];
+        reference.elements.forEach((element, r) => {
+            if (pairs.has(r) || !NAMELESS.includes(element.type)) {
+                return;
+            }
+            answer.elements.forEach((other, a) => {
+                if (!used.has(a) && (type ? other.type === element.type : family(other.type) === family(element.type))) {
+                    found.push([r, a, element, other]);
+                }
+            });
+        });
+        return found;
+    };
+    [true, false].forEach((type) => {
+        for (;;) {
+            let best = null;
+            open(type).forEach(([r, a, element, other]) => {
+                const count = shared(reference, answer, pairs, element, other);
+                if (count > 0 && (!best || count > best.count)) {
+                    best = {r, a, count};
+                }
+            });
+            if (!best) {
+                break;
+            }
+            pairs.set(best.r, best.a);
+            used.add(best.a);
+        }
+    });
+    [true, false].forEach((type) => open(type).forEach(([r, a]) => {
+        if (!pairs.has(r) && !used.has(a)) {
+            pairs.set(r, a);
+            used.add(a);
+        }
+    }));
+};
+
 // Pair the elements: by name and type, then synonym, then the other type.
 const pairElements = (reference, answer, dict) => {
     const names = answer.elements.map((e) => canonName(e.name));
@@ -163,10 +249,10 @@ const pairElements = (reference, answer, dict) => {
     const used = new Set();
     [[false, true], [true, true], [false, false], [true, false]].forEach(([synonym, type]) => {
         reference.elements.forEach((element, r) => {
-            if (pairs.has(r)) {
+            if (pairs.has(r) || NAMELESS.includes(element.type)) {
                 return;
             }
-            const a = answer.elements.findIndex((other, i) => !used.has(i) &&
+            const a = answer.elements.findIndex((other, i) => !used.has(i) && !NAMELESS.includes(other.type) &&
                 (synonym ? dict.synonym(wanted[r], names[i]) : wanted[r] === names[i]) &&
                 (!type || other.type === element.type));
             if (a >= 0) {
@@ -183,6 +269,7 @@ const pairElements = (reference, answer, dict) => {
         pairs.set(r[0], a[0]);
         used.add(a[0]);
     }
+    pairNameless(reference, answer, pairs, used);
     return pairs;
 };
 
@@ -205,12 +292,39 @@ const membersOf = (element) => (element.attrs || []).concat(element.ops || [])
     .map((line) => ({line, ...parseMember(line)}))
     .filter((member) => member.name !== '');
 
+// Score and wrong aspects of a message of a sequence diagram or of a flow of an activity diagram.
+const compareDirected = (kind, wanted, given, straight, from, to, dict) => {
+    const wrong = [];
+    let score = 400;
+    const type = kind === 'sequence' ? 200 : 300;
+    if (wanted.type === given.type) {
+        score += type;
+    } else {
+        wrong.push('type');
+    }
+    if (straight || from === to) {
+        score += 100;
+    } else {
+        wrong.push('direction');
+    }
+    const label = canonLabel(wanted.name);
+    if (label === '' || dict.same(label, canonLabel(given.name))) {
+        score += kind === 'sequence' ? 300 : 200;
+    } else {
+        wrong.push('name');
+    }
+    return {score, wrong};
+};
+
 // Score and wrong aspects of an answer relation for a reference relation, joined to the same paired elements.
-const compareRelation = (wanted, given, from, to) => {
+const compareRelation = (kind, wanted, given, from, to, dict) => {
     const straight = given.from === from && given.to === to;
     const reversed = given.from === to && given.to === from;
     if (!straight && !reversed) {
         return null;
+    }
+    if (kind === 'sequence' || kind === 'activity') {
+        return compareDirected(kind, wanted, given, straight, from, to, dict);
     }
     const sameType = wanted.type === given.type;
     const directed = wanted.type !== 'association';
@@ -251,6 +365,51 @@ const compareRelation = (wanted, given, from, to) => {
     return best;
 };
 
+// The pairs, in the order of the reference, whose answer positions form a longest increasing sequence.
+const inOrder = (positions) => {
+    const length = positions.map(() => 1);
+    const before = positions.map(() => -1);
+    positions.forEach((a, i) => {
+        for (let j = 0; j < i; j++) {
+            if (positions[j] < a && length[j] + 1 > length[i]) {
+                length[i] = length[j] + 1;
+                before[i] = j;
+            }
+        }
+    });
+    const kept = new Set();
+    let last = length.indexOf(Math.max(0, ...length));
+    while (last >= 0) {
+        kept.add(last);
+        last = before[last];
+    }
+    return kept;
+};
+
+// A message out of order or in another fragment loses part of its score.
+const checkMessages = (reference, answer, pairs, refIds, matched) => {
+    const found = reference.relations.map((wanted, r) => r).filter((r) => matched.has(r));
+    const kept = inOrder(found.map((r) => matched.get(r).a));
+    found.forEach((r, i) => {
+        const c = matched.get(r);
+        const wanted = reference.relations[r].fragment;
+        const given = answer.relations[c.a].fragment;
+        const wrong = [];
+        let score = c.score;
+        if (!kept.has(i)) {
+            wrong.push('order');
+            score -= 250;
+        }
+        const mate = wanted === undefined ? undefined : pairs.get(refIds.get(wanted));
+        const expected = mate === undefined ? undefined : answer.elements[mate].id;
+        if (wanted === undefined ? given !== undefined : expected === undefined || given !== expected) {
+            wrong.push('fragment');
+            score -= 150;
+        }
+        matched.set(r, {...c, score: Math.max(0, score), wrong: c.wrong.concat(wrong)});
+    });
+};
+
 const sorted = (wrong) => ASPECTS.filter((aspect) => wrong.includes(aspect));
 
 /**
@@ -285,11 +444,14 @@ export const compare = (reference, answer, options = {}) => {
     const refIds = byId(reference);
     const ansIds = byId(answer);
 
+    // A nameless element is called by its type.
+    const called = (element) => element.name || element.type;
+
     // Elements.
     reference.elements.forEach((element, r) => {
         const a = pairs.get(r);
         if (a === undefined) {
-            item(`element:${r}`, 'element', element.name, false, [], 0);
+            item(`element:${r}`, 'element', called(element), false, [], 0);
             return;
         }
         const given = answer.elements[a];
@@ -306,15 +468,15 @@ export const compare = (reference, answer, options = {}) => {
                 score -= 250;
             }
         }
-        item(`element:${r}`, 'element', element.name, true, wrong, score);
+        item(`element:${r}`, 'element', called(element), true, wrong, score);
     });
     answer.elements.forEach((element, a) => {
-        const name = canonName(element.name);
-        if (dict.forbidden(name)) {
+        const name = NAMELESS.includes(element.type) ? '' : canonName(element.name);
+        if (name !== '' && dict.forbidden(name)) {
             forbidden++;
         }
         if (!paired.has(a)) {
-            extra(`element:${name}`, 'element', element.name);
+            extra(`element:${name || `:${element.type}`}`, 'element', called(element));
         }
     });
 
@@ -357,8 +519,10 @@ export const compare = (reference, answer, options = {}) => {
 
     // Relations: the best pairs first.
     const label = (model, ids, relation) => {
-        const name = (id) => model.elements[ids.get(id)].name;
-        return `${name(relation.from)} - ${name(relation.to)}`;
+        const name = (id) => called(model.elements[ids.get(id)]);
+        const ends = `${name(relation.from)} - ${name(relation.to)}`;
+        const text = model.kind === 'sequence' || model.kind === 'activity' ? trimmed(relation.name || '') : '';
+        return text === '' ? ends : `${ends}: ${text}`;
     };
     const candidates = [];
     reference.relations.forEach((wanted, r) => {
@@ -368,7 +532,8 @@ export const compare = (reference, answer, options = {}) => {
             return;
         }
         answer.relations.forEach((given, a) => {
-            const result = compareRelation(wanted, given, answer.elements[from].id, answer.elements[to].id);
+            const result = compareRelation(reference.kind, wanted, given, answer.elements[from].id,
+                answer.elements[to].id, dict);
             if (result) {
                 candidates.push({r, a, ...result});
             }
@@ -383,6 +548,9 @@ export const compare = (reference, answer, options = {}) => {
             taken.add(c.a);
         }
     });
+    if (reference.kind === 'sequence') {
+        checkMessages(reference, answer, pairs, refIds, matched);
+    }
     reference.relations.forEach((wanted, r) => {
         const c = matched.get(r);
         item(`relation:${r}`, 'relation', label(reference, refIds, wanted), !!c, c ? c.wrong : [], c ? c.score : 0,
@@ -390,8 +558,9 @@ export const compare = (reference, answer, options = {}) => {
     });
     // Name elements as the reference does, so that the same extra relation is recognised in another diagram.
     const referenceName = new Map();
-    pairs.forEach((a, r) => referenceName.set(answer.elements[a].id, canonName(reference.elements[r].name)));
-    const canonEnd = (id) => (referenceName.has(id) ? referenceName.get(id) : canonName(answer.elements[ansIds.get(id)].name));
+    const nameKey = (element) => (NAMELESS.includes(element.type) ? `:${element.type}` : canonName(element.name));
+    pairs.forEach((a, r) => referenceName.set(answer.elements[a].id, nameKey(reference.elements[r])));
+    const canonEnd = (id) => (referenceName.has(id) ? referenceName.get(id) : nameKey(answer.elements[ansIds.get(id)]));
     answer.relations.forEach((relation, a) => {
         if (taken.has(a)) {
             return;
@@ -400,7 +569,8 @@ export const compare = (reference, answer, options = {}) => {
         if (relation.type === 'association') {
             ends.sort();
         }
-        extra(`relation:${relation.type}:${ends[0]}:${ends[1]}`, 'relation', label(answer, ansIds, relation),
+        const text = reference.kind === 'sequence' || reference.kind === 'activity' ? `:${canonLabel(relation.name)}` : '';
+        extra(`relation:${relation.type}:${ends[0]}:${ends[1]}${text}`, 'relation', label(answer, ansIds, relation),
             {type: relation.type});
     });
 

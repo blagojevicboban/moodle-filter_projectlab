@@ -92,7 +92,15 @@ export const umlVectors = () => {
         usecase([{id: 'u', type: 'usecase', name: 'U', parent: 'x'}]),
         usecase([system, {...system, id: 't', parent: 's'}]),
         usecase([{...system, w: 100, h: 10000}]), usecase([{...system, w: 99}]), usecase([{...system, h: 10001}]),
-        el({w: 200}), base({meta: {forbidden: ['A']}}), base({meta: {forbidden: 'A'}}), base({meta: {forbidden: [1]}}),
+        el({w: 200}), PRESETS['uml-sequence-library'], PRESETS['uml-activity-library'],
+        PRESETS['uml-component-library'], PRESETS['uml-deployment-library'],
+        base({kind: 'activity', elements: [{id: 's', type: 'start', name: ''}, {id: 'a', type: 'action', name: ''}]}),
+        base({kind: 'sequence', elements: [{id: 'e', type: 'else', name: '', parent: 'e'}]}),
+        base({kind: 'sequence', elements: [{id: 'a', type: 'lifeline', name: 'A'}],
+            relations: [{type: 'sync', from: 'a', to: 'a', fragment: 'a'}]}),
+        rel({fragment: 'a'}),
+        base({kind: 'deployment', elements: [{id: 'n', type: 'node', name: 'N', w: 200, h: 100},
+            {id: 'm', type: 'node', name: 'M', parent: 'n'}]}), base({meta: {forbidden: ['A']}}), base({meta: {forbidden: 'A'}}), base({meta: {forbidden: [1]}}),
     ];
     return raws.concat(models.map((model) => JSON.stringify(model)))
         .map((raw) => ({raw, errors: parseModel(raw).errors}));

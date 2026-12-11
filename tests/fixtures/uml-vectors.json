@@ -69,7 +69,7 @@
  {
   "raw": "{\"schema\":\"projectlab-uml-v1\",\"kind\":\"sequence\",\"elements\":[{\"id\":\"a\",\"type\":\"class\",\"name\":\"A\"}],\"relations\":[]}",
   "errors": [
-   "kind_unsupported"
+   "element_type"
   ]
  },
  {
@@ -298,6 +298,52 @@
   "raw": "{\"schema\":\"projectlab-uml-v1\",\"kind\":\"class\",\"elements\":[{\"id\":\"a\",\"type\":\"class\",\"name\":\"A\",\"w\":200}],\"relations\":[]}",
   "errors": [
    "element_position"
+  ]
+ },
+ {
+  "raw": "{\"schema\":\"projectlab-uml-v1\",\"kind\":\"sequence\",\"elements\":[{\"id\":\"member\",\"type\":\"actor\",\"name\":\"Member\",\"x\":0,\"y\":0},{\"id\":\"desk\",\"type\":\"lifeline\",\"name\":\"Desk\",\"x\":200,\"y\":0},{\"id\":\"catalog\",\"type\":\"lifeline\",\"name\":\"Catalog\",\"x\":420,\"y\":0},{\"id\":\"loan\",\"type\":\"lifeline\",\"name\":\"Loan\",\"x\":640,\"y\":0},{\"id\":\"alt\",\"type\":\"alt\",\"name\":\"available\"},{\"id\":\"else\",\"type\":\"else\",\"name\":\"not available\",\"parent\":\"alt\"}],\"relations\":[{\"type\":\"sync\",\"from\":\"member\",\"to\":\"desk\",\"name\":\"borrow(isbn)\"},{\"type\":\"sync\",\"from\":\"desk\",\"to\":\"catalog\",\"name\":\"findCopy(isbn)\"},{\"type\":\"reply\",\"from\":\"catalog\",\"to\":\"desk\",\"name\":\"copy\"},{\"type\":\"create\",\"from\":\"desk\",\"to\":\"loan\",\"name\":\"new\",\"fragment\":\"alt\"},{\"type\":\"reply\",\"from\":\"desk\",\"to\":\"member\",\"name\":\"due date\",\"fragment\":\"alt\"},{\"type\":\"reply\",\"from\":\"desk\",\"to\":\"member\",\"name\":\"refusal\",\"fragment\":\"else\"}]}",
+  "errors": []
+ },
+ {
+  "raw": "{\"schema\":\"projectlab-uml-v1\",\"kind\":\"activity\",\"elements\":[{\"id\":\"member\",\"type\":\"lane\",\"name\":\"Member\",\"x\":0,\"y\":0,\"w\":260,\"h\":520},{\"id\":\"librarian\",\"type\":\"lane\",\"name\":\"Librarian\",\"x\":260,\"y\":0,\"w\":520,\"h\":520},{\"id\":\"start\",\"type\":\"start\",\"name\":\"\",\"parent\":\"member\",\"x\":116,\"y\":40},{\"id\":\"bring\",\"type\":\"action\",\"name\":\"Bring the book\",\"parent\":\"member\",\"x\":60,\"y\":100},{\"id\":\"check\",\"type\":\"action\",\"name\":\"Check the card\",\"parent\":\"librarian\",\"x\":320,\"y\":100},{\"id\":\"valid\",\"type\":\"decision\",\"name\":\"\",\"parent\":\"librarian\",\"x\":368,\"y\":190},{\"id\":\"record\",\"type\":\"action\",\"name\":\"Record the loan\",\"parent\":\"librarian\",\"x\":320,\"y\":300},{\"id\":\"refuse\",\"type\":\"action\",\"name\":\"Refuse the loan\",\"parent\":\"librarian\",\"x\":580,\"y\":200},{\"id\":\"merge\",\"type\":\"decision\",\"name\":\"\",\"parent\":\"librarian\",\"x\":368,\"y\":380},{\"id\":\"end\",\"type\":\"end\",\"name\":\"\",\"parent\":\"librarian\",\"x\":376,\"y\":470}],\"relations\":[{\"type\":\"flow\",\"from\":\"start\",\"to\":\"bring\"},{\"type\":\"flow\",\"from\":\"bring\",\"to\":\"check\"},{\"type\":\"flow\",\"from\":\"check\",\"to\":\"valid\"},{\"type\":\"flow\",\"from\":\"valid\",\"to\":\"record\",\"name\":\"valid\"},{\"type\":\"flow\",\"from\":\"valid\",\"to\":\"refuse\",\"name\":\"expired\"},{\"type\":\"flow\",\"from\":\"record\",\"to\":\"merge\"},{\"type\":\"flow\",\"from\":\"refuse\",\"to\":\"merge\"},{\"type\":\"flow\",\"from\":\"merge\",\"to\":\"end\"}]}",
+  "errors": []
+ },
+ {
+  "raw": "{\"schema\":\"projectlab-uml-v1\",\"kind\":\"component\",\"elements\":[{\"id\":\"web\",\"type\":\"component\",\"name\":\"Web client\",\"x\":0,\"y\":40},{\"id\":\"loans\",\"type\":\"interface\",\"name\":\"Loans\",\"x\":280,\"y\":40},{\"id\":\"service\",\"type\":\"component\",\"name\":\"Library service\",\"x\":480,\"y\":40},{\"id\":\"database\",\"type\":\"component\",\"name\":\"Database\",\"x\":480,\"y\":220}],\"relations\":[{\"type\":\"dependency\",\"from\":\"web\",\"to\":\"loans\"},{\"type\":\"realization\",\"from\":\"service\",\"to\":\"loans\"},{\"type\":\"dependency\",\"from\":\"service\",\"to\":\"database\"}]}",
+  "errors": []
+ },
+ {
+  "raw": "{\"schema\":\"projectlab-uml-v1\",\"kind\":\"deployment\",\"elements\":[{\"id\":\"pc\",\"type\":\"node\",\"name\":\"Student PC\",\"x\":0,\"y\":0,\"w\":220,\"h\":160},{\"id\":\"server\",\"type\":\"node\",\"name\":\"Web server\",\"x\":320,\"y\":0,\"w\":220,\"h\":160},{\"id\":\"data\",\"type\":\"node\",\"name\":\"Database server\",\"x\":640,\"y\":0,\"w\":220,\"h\":160},{\"id\":\"browser\",\"type\":\"artifact\",\"name\":\"Browser\",\"parent\":\"pc\",\"x\":40,\"y\":60},{\"id\":\"war\",\"type\":\"artifact\",\"name\":\"library.war\",\"parent\":\"server\",\"x\":360,\"y\":60},{\"id\":\"db\",\"type\":\"artifact\",\"name\":\"library.db\",\"parent\":\"data\",\"x\":680,\"y\":60}],\"relations\":[{\"type\":\"association\",\"from\":\"pc\",\"to\":\"server\",\"name\":\"HTTPS\"},{\"type\":\"association\",\"from\":\"server\",\"to\":\"data\",\"name\":\"TCP\"}]}",
+  "errors": []
+ },
+ {
+  "raw": "{\"schema\":\"projectlab-uml-v1\",\"kind\":\"activity\",\"elements\":[{\"id\":\"s\",\"type\":\"start\",\"name\":\"\"},{\"id\":\"a\",\"type\":\"action\",\"name\":\"\"}],\"relations\":[]}",
+  "errors": [
+   "element_name"
+  ]
+ },
+ {
+  "raw": "{\"schema\":\"projectlab-uml-v1\",\"kind\":\"sequence\",\"elements\":[{\"id\":\"e\",\"type\":\"else\",\"name\":\"\",\"parent\":\"e\"}],\"relations\":[]}",
+  "errors": [
+   "element_parent"
+  ]
+ },
+ {
+  "raw": "{\"schema\":\"projectlab-uml-v1\",\"kind\":\"sequence\",\"elements\":[{\"id\":\"a\",\"type\":\"lifeline\",\"name\":\"A\"}],\"relations\":[{\"type\":\"sync\",\"from\":\"a\",\"to\":\"a\",\"fragment\":\"a\"}]}",
+  "errors": [
+   "relation_fragment"
+  ]
+ },
+ {
+  "raw": "{\"schema\":\"projectlab-uml-v1\",\"kind\":\"class\",\"elements\":[{\"id\":\"a\",\"type\":\"class\",\"name\":\"A\"}],\"relations\":[{\"type\":\"association\",\"from\":\"a\",\"to\":\"a\",\"fragment\":\"a\"}]}",
+  "errors": [
+   "relation_fragment"
+  ]
+ },
+ {
+  "raw": "{\"schema\":\"projectlab-uml-v1\",\"kind\":\"deployment\",\"elements\":[{\"id\":\"n\",\"type\":\"node\",\"name\":\"N\",\"w\":200,\"h\":100},{\"id\":\"m\",\"type\":\"node\",\"name\":\"M\",\"parent\":\"n\"}],\"relations\":[]}",
+  "errors": [
+   "element_parent"
   ]
  },
  {

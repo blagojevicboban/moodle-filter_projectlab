@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 (not released)
+
+- Sequence diagrams (calls, replies, creation, `loop`, `opt`, `alt` and `else`), activity diagrams (decisions, forks, swimlanes), component and deployment diagrams, each with a ready and a blank preset.
+- Comparison of the order, the text and the fragment of messages, of guards, and of control nodes by their place.
+- Code skeleton of a class diagram in C#, Java and Python, in the editor.
+
 ## 0.2.0 (not released)
 
 - Class and use case diagrams: all element and relation types, lines routed around the boxes, ready and blank presets.

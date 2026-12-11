@@ -31,7 +31,7 @@ const MAX_SIDE = 4096;
 const STYLE = 'text{font:13px sans-serif;fill:#1b1f23}' +
     '.projectlab-box,.projectlab-hollow{fill:#fff;stroke:#1b1f23}.projectlab-filled{fill:#1b1f23;stroke:#1b1f23}' +
     '.projectlab-relation,.projectlab-figure,.projectlab-open{stroke:#1b1f23;stroke-width:1.2;fill:none}' +
-    '.projectlab-boundary{fill:none;stroke:#1b1f23}.projectlab-area{fill:none;stroke:none}';
+    '.projectlab-boundary,.projectlab-frame{fill:none;stroke:#1b1f23}.projectlab-area{fill:none;stroke:none}';
 
 /**
  * Save a blob as a file.

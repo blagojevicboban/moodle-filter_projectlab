@@ -11,3 +11,9 @@
   (faza H) ili ranije, ako zatreba.
 - Na dijagramu slučajeva upotrebe oznaka «extend» dodiruje vrh strelice kada je veza kratka.
 - Obrazac pitanja i pregled još nisu provereni u ručno pokrenutom kvizu (samo u pregledu pitanja iz banke).
+- Fragmenti u dijagramu sekvence se ne ugnežđuju (osim `alt` i `else`).
+- Na dijagramu aktivnosti kratak tok između dva čvora jedan ispod drugog ume da napravi mali prelom linije.
+- Skelet koda iz klasnog dijagrama postoji samo u uređivaču; za zadatak „iz koda u dijagram” nastavnik ga kopira u tekst
+  pitanja. Ako zatreba automatski prikaz u pitanju, potreban je PHP blizanac generatora.
+- Dijagrami sekvence, aktivnosti, komponenti i raspoređivanja nisu isprobani u kvizu u pregledaču (ocenjivanje je
+  pokriveno PHPUnit vektorima) ni na telefonu (na telefonu je proveren klasni dijagram).

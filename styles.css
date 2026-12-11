@@ -66,6 +66,12 @@
     stroke: currentColor;
 }
 
+/* The frames and lifelines of a sequence diagram: taps go through them. */
+.filter-projectlab-diagram .projectlab-frame {
+    fill: none;
+    stroke: currentColor;
+}
+
 .filter-projectlab-diagram .projectlab-area {
     fill: transparent;
     stroke: none;
@@ -95,6 +101,18 @@
 
 .filter-projectlab-import .form-control {
     margin-bottom: 0.5rem;
+}
+
+.filter-projectlab-code {
+    margin-top: 0.5rem;
+}
+
+.filter-projectlab-code select {
+    width: auto;
+}
+
+.filter-projectlab-code .form-control {
+    margin: 0.5rem 0;
 }
 
 .filter-projectlab-status {
@@ -153,10 +171,12 @@
 
 .filter-projectlab-drawing .projectlab-selected .projectlab-box,
 .filter-projectlab-drawing .projectlab-selected .projectlab-boundary,
+.filter-projectlab-drawing .projectlab-selected .projectlab-frame,
 .filter-projectlab-drawing .projectlab-selected .projectlab-figure,
 .filter-projectlab-drawing .projectlab-selected .projectlab-relation,
 .filter-projectlab-drawing g:focus-visible .projectlab-box,
 .filter-projectlab-drawing g:focus-visible .projectlab-boundary,
+.filter-projectlab-drawing g:focus-visible .projectlab-frame,
 .filter-projectlab-drawing g:focus-visible .projectlab-figure,
 .filter-projectlab-drawing g:focus-visible .projectlab-relation {
     stroke: #0f6cbf;

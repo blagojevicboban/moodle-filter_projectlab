@@ -1,4 +1,4 @@
-# ProjectLab semantics (draft, 0.2)
+# ProjectLab semantics (draft, 0.3)
 
 This file is the single source of truth for the JavaScript engine (`filter_projectlab/amd/src/engine`) and its PHP copy
 (`qtype_projectlab/classes/local/engine`). Both are tested against the same vectors in `tests/fixtures`.
@@ -32,16 +32,27 @@ This file is the single source of truth for the JavaScript engine (`filter_proje
 }
 ```
 
-- Kinds: `class`, `usecase`, `component`, `deployment`, `sequence`, `activity`. Version 0.2 understands the first two;
-  the others give `kind_unsupported`.
+- Kinds: `class`, `usecase`, `component`, `deployment`, `sequence`, `activity`.
 - Class elements: `class`, `interface`, `abstract`, `enum`. Class relations: `association`, `aggregation`,
   `composition`, `generalization`, `realization`, `dependency`.
 - Use case elements: `actor`, `usecase`, `system`. A use case or actor can name a `system` element as `parent`.
   Use case relations: `association`, `include`, `extend`, `generalization`.
+- Component diagrams: `component`, `interface`; `association`, `realization` (the component provides the interface),
+  `dependency` (it requires it).
+- Deployment diagrams: `node`, `artifact`; `association` (a communication path, its name the protocol), `dependency`.
+  An artifact can name a `node` as `parent`; nodes are not nested.
+- Sequence diagrams: `lifeline`, `actor`, `loop`, `opt`, `alt`, `else`; messages `sync`, `async`, `reply`, `create`.
+  **The order of `relations` is the order of the messages.** A message can name a fragment element as `fragment`
+  (`relation_fragment` when wrong); an `else` names its `alt` as `parent`. Fragments are not nested otherwise. Only `x`
+  of a lifeline places it.
+- Activity diagrams: `start`, `end`, `action`, `decision` (also a merge), `fork` (also a join), `lane`; relations
+  `flow`, the name of a flow is its guard. An element can name a `lane` as `parent`.
+- The names of `start`, `end`, `decision`, `fork`, `loop`, `opt`, `alt` and `else` may be empty (the name of a fragment
+  is its guard).
 - Direction: the whole of an aggregation or composition is `from`. In a generalization or realization `from` is the
   child or the implementing class. A dependency, `include` or `extend` points from `from` to `to`.
 - `x` and `y` (0 to 10000) only place the drawing and are never graded. A `system` may also have `w` and `h`
-  (100 to 10000), the size of its boundary; they are not graded either (`element_position` when wrong).
+  (100 to 10000), the size of its boundary, as may a `lane` and a `node`; they are not graded either (`element_position` when wrong).
 - `meta.accept` maps a name to a list of other names that are accepted for it; `meta.forbidden` is a list of names
   that a student diagram must not contain (`meta` when wrong).
 - Names and ids: ids are `[A-Za-z0-9_-]{1,32}` and unique; a name is not blank and at most 100 code points. Blank means
@@ -54,8 +65,9 @@ the error-finding exercises need such diagrams.
 
 ### Error codes
 
-`not_json`, `too_large`, `not_object`, `schema`, `kind`, `kind_unsupported`, `meta`, `elements`, `element`,
+`not_json`, `too_large`, `not_object`, `schema`, `kind`, `meta`, `elements`, `element`,
 `element_id`, `element_type`, `element_name`, `element_members`, `element_position`, `element_parent`, `relations`,
+`relation_fragment`,
 `relation`, `relation_type`, `relation_end`, `multiplicity`, `relation_name`. Both sides report the same codes in the
 same order, each once.
 
@@ -130,6 +142,34 @@ relation from an element to itself takes the better of both orientations (its di
 Pairs are taken greedily: highest score first, then the earlier reference relation, then the earlier answer relation.
 Names of relations and roles are not graded.
 
+**Messages and flows** (sequence and activity diagrams) have their own scores. The name of one is compared without
+the arguments of a call and without the square brackets of a guard (`borrow(isbn)` is `borrow`, `[valid]` is `valid`);
+synonyms hold. A name that the reference leaves empty accepts any.
+
+| | message | flow |
+|---|---|---|
+| joins the paired elements | 400 | 400 |
+| same type | 200 | 300 |
+| right direction (a message or flow of the element to itself is always right) | 100 | 100 |
+| right name | 300 | 200 |
+
+After the pairs of a sequence diagram are taken, two things are checked and subtracted from the score (never below 0):
+
+- **order**, 250: the pairs are listed in the order of the reference; a longest run of them whose answer messages are
+  also in increasing order is in order (of equally long runs, the one that ends first), the others are out of order;
+- **fragment**, 150: the answer message has to be in the element paired with the fragment of the reference message, or
+  in none when that one is in none.
+
+### Elements without a name of their own
+
+`start`, `end`, `decision`, `fork`, `loop`, `opt`, `alt` and `else` are never paired by name; the passes of 5.1 skip
+them. After those passes, such elements are paired by what they share: the number of relations to already paired
+elements in the same direction, for a fragment the number of its messages (same ends and name) that are in the other
+one. The pair that shares most is taken first, again and again while any pair shares something; first among elements of
+the same type, then also `decision` with `fork` and `loop`, `opt`, `alt` with one another (a wrong `type`). Those left
+are paired by type, in their order. Their name is not graded, they cannot be forbidden, and in the list of extra items
+they are known by their type.
+
 ### 5.4 Weights, penalties and the mark
 
 - Weights (0 to 10): element 2, relation 2, member 1 unless the question says otherwise. Weight 0 means that kind of
@@ -156,7 +196,7 @@ with a set of **wrong aspects**:
 |---|---|
 | element | `type`, `parent` |
 | member | `visibility`, `type`, `params` |
-| relation | `type`, `direction`, `multFrom`, `multTo` |
+| relation | `type`, `direction`, `multFrom`, `multTo`, `name`, `order`, `fragment` |
 
 `direction` is only wrong on a relation whose type is right. Extra and forbidden items are known by their kind and
 canonical names (and for relations the type), so that they can be recognised in another diagram.
@@ -173,7 +213,20 @@ canonical names (and for relations the type), so that they can be recognised in 
 Wrong names count as an absent plus an extra element, with all relations of the element, so faulty diagrams should keep
 the names right.
 
-## 7. Not defined yet
+## 7. Code skeletons (`uml/codegen`)
+
+A class diagram becomes C#, Java or Python. It is a help for reading, nothing is graded from it.
+
+- A class, abstract class, interface or enumeration becomes the same construct; in Python an abstract class and an
+  interface are `ABC` classes with abstract methods. Base classes come first in the text.
+- `generalization` is the base, `realization` an implemented interface.
+- An `association`, `aggregation` or `composition` gives the class at `from` a field of the class at `to`, named by the
+  role at `to`, or else by the class; a list when the upper multiplicity at `to` is above 1.
+- `String`, `int`, `boolean`, `double`, `float`, `Date`, `void`, `List<X>` and `X[]` become the types of the language;
+  other types keep their name.
+- Operations have a body that says they are not implemented.
+
+## 8. Not defined yet
 
 Written with the phase that needs them: the calendar and the critical path (C), Scrum and Kanban (D), earned value
 (E), risk and Monte Carlo (F).

@@ -73,8 +73,8 @@ test('the random numbers are xorshift32 and stay in range', () => {
 test('every preset is a valid diagram with boxes that do not overlap', () => {
     Object.values(PRESETS).forEach((preset) => {
         assert.deepEqual(validate(preset), {ok: true, errors: []});
-        // A system boundary lies around its use cases by design.
-        const boxes = layout(preset).boxes.filter((b) => b.type !== 'system');
+        // A boundary, a lane, a node or a fragment lies around other things by design.
+        const boxes = layout(preset).boxes.filter((b) => !['system', 'lane', 'node', 'alt', 'else'].includes(b.type));
         boxes.forEach((a, i) => boxes.slice(i + 1).forEach((b) => {
             const apart = a.x + a.width < b.x || b.x + b.width < a.x || a.y + a.height < b.y || b.y + b.height < a.y;
             assert.ok(apart, `${a.id} and ${b.id}`);

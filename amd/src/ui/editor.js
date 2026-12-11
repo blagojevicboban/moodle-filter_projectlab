@@ -14,7 +14,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * The diagram editor of class and use case diagrams: choose a type and tap where it goes, tap two elements to join
+ * The diagram editor of UML diagrams: choose a type and tap where it goes, tap two elements to join
  * them, drag to move, pinch or Ctrl and the wheel to zoom; everything works from the keyboard too. The viewer and
  * qtype_projectlab use it.
  *
@@ -27,12 +27,13 @@
 
 import Templates from 'core/templates';
 import {getStrings} from 'core/str';
-import {TYPES, parseModel} from '../engine/uml/model';
+import {TYPES, AREAS, FRAGMENTS, UNCONNECTABLE, parseModel} from '../engine/uml/model';
+import {LANGUAGES, generate} from '../engine/uml/codegen';
 import {box, layout} from './layout';
 import {drawScene, markers, node} from './diagram';
 import {History} from './history';
 import * as ops from './ops';
-import {downloadJson, downloadPng, downloadSvg} from './exporter';
+import {download, downloadJson, downloadPng, downloadSvg} from './exporter';
 
 const component = 'filter_projectlab';
 const MIN_ZOOM = 0.3;
@@ -41,7 +42,16 @@ const MAX_ZOOM = 2.5;
 const TAP = 6;
 
 const MESSAGES = ['editor_hint_place', 'editor_hint_from', 'editor_hint_to', 'editor_error_name', 'editor_error_mult',
-    'editor_error_full', 'editor_error_system', 'editor_error_import', 'editor_error_kind', 'editor_error_png'];
+    'editor_error_full', 'editor_error_system', 'editor_error_import', 'editor_error_kind', 'editor_error_png',
+    'editor_error_else', 'editor_label', 'editor_message', 'editor_guard'];
+
+// Element types that one can be changed into one another.
+const FAMILIES = [['system'], ['lane'], ['node'], ['loop', 'opt', 'alt'], ['else']];
+
+const family = (types, type) => {
+    const grouped = FAMILIES.find((list) => list.includes(type));
+    return types.filter((other) => (grouped ? grouped.includes(other) : !FAMILIES.some((list) => list.includes(other))));
+};
 
 let counter = 0;
 
@@ -158,6 +168,7 @@ class Editor {
         if (this.history.push(this.model)) {
             this.onChange(JSON.stringify(this.model));
         }
+        this.showCode();
         this.render();
         if (panel) {
             this.renderPanel();
@@ -176,8 +187,31 @@ class Editor {
         this.tool = null;
         this.say(null);
         this.onChange(JSON.stringify(model));
+        this.showCode();
         this.render();
         this.renderPanel();
+    }
+
+    // The code skeleton of a class diagram, while its panel is open.
+    showCode() {
+        const panel = this.host.querySelector('[data-region="code"]');
+        if (panel && !panel.hidden) {
+            panel.querySelector('[data-region="source"]').value =
+                generate(this.model, panel.querySelector('[data-region="language"]').value);
+        }
+    }
+
+    toggleCode() {
+        const panel = this.host.querySelector('[data-region="code"]');
+        panel.hidden = !panel.hidden;
+        this.host.querySelector('[data-action="code"]').setAttribute('aria-expanded', String(!panel.hidden));
+        this.showCode();
+    }
+
+    downloadCode() {
+        const language = this.host.querySelector('[data-region="language"]').value;
+        download(new Blob([generate(this.model, language)], {type: 'text/plain;charset=utf-8'}),
+            `${this.fileName}.${LANGUAGES[language]}`);
     }
 
     select(id, add = false) {
@@ -213,24 +247,40 @@ class Editor {
         const element = this.selected.size === 1
             ? this.model.elements.find((e) => this.selected.has(e.id)) : undefined;
         const relation = this.relation === null ? undefined : this.model.relations[this.relation];
-        const types = TYPES[this.model.kind];
-        const nameOf = (id) => this.model.elements.find((e) => e.id === id).name;
+        const kind = this.model.kind;
+        const types = TYPES[kind];
+        const nameOf = (id) => {
+            const found = this.model.elements.find((e) => e.id === id);
+            return found.name || this.names[`type_${found.type}`];
+        };
+        const area = element && AREAS.includes(element.type);
+        const sequence = kind === 'sequence';
         const context = {
             uniqid: this.uniqid,
             element: element ? {
                 id: element.id,
                 name: element.name,
-                types: options(types.elements.filter((t) => (t === 'system') === (element.type === 'system')),
-                    this.names, 'type', element.type),
-                members: this.model.kind === 'class' ? {attrs: (element.attrs || []).join('\n'),
+                types: options(family(types.elements, element.type), this.names, 'type', element.type),
+                members: kind === 'class' ? {attrs: (element.attrs || []).join('\n'),
                     ops: (element.ops || []).join('\n')} : false,
-                system: element.type === 'system' ? {w: element.w, h: element.h} : false,
+                area: area ? {w: element.w, h: element.h} : false,
             } : false,
             relation: relation ? {
                 index: this.relation,
                 ends: `${nameOf(relation.from)} → ${nameOf(relation.to)}`,
                 types: options(types.relations, this.names, 'relation', relation.type),
                 name: relation.name || '',
+                caption: this.names[{sequence: 'editor_message', activity: 'editor_guard'}[kind] || 'editor_label'],
+                ends2: !sequence && kind !== 'activity',
+                message: sequence ? {
+                    fragments: this.model.elements.filter((el) => FRAGMENTS.includes(el.type)).map((el) => ({
+                        value: el.id,
+                        name: `${this.names[`type_${el.type}`]}${el.name ? ` [${el.name}]` : ''}`,
+                        selected: el.id === relation.fragment,
+                    })),
+                    first: this.relation === 0,
+                    last: this.relation === this.model.relations.length - 1,
+                } : false,
                 multfrom: relation.multFrom || '',
                 multto: relation.multTo || '',
                 rolefrom: relation.roleFrom || '',
@@ -283,11 +333,15 @@ class Editor {
 
     // A new element centred on a point of the diagram; free: moved off the other elements.
     place(type, x, y, free = false) {
-        const size = box({type, name: this.names[`type_${type}`]}, 0);
+        const kind = this.model.kind;
+        const size = box({type, name: this.names[`type_${type}`]}, 0, kind);
         let left = ops.snap(x - size.width / 2);
         let top = ops.snap(y - size.height / 2);
-        if (free && type !== 'system') {
-            const boxes = this.model.elements.map(box).filter((b) => b.type !== 'system');
+        if (free && kind === 'sequence') {
+            // A new lifeline stands to the right of the others.
+            left = ops.snap(Math.max(0, ...layout(this.model).boxes.map((b) => b.x + b.width)) + 2 * ops.GRID);
+        } else if (free && !AREAS.includes(type)) {
+            const boxes = this.model.elements.map((el, i) => box(el, i, kind)).filter((b) => !AREAS.includes(b.type));
             const taken = () => boxes.some((b) => left < b.x + b.width && b.x < left + size.width &&
                 top < b.y + b.height && b.y < top + size.height);
             for (let i = 0; i < 200 && taken(); i++) {
@@ -301,7 +355,8 @@ class Editor {
         const id = ops.addElement(this.model, type, left, top, this.names[`type_${type}`]);
         this.tool = null;
         if (!id) {
-            this.say('editor_error_full');
+            this.say(type === 'else' && !this.model.elements.some((el) => el.type === 'alt')
+                ? 'editor_error_else' : 'editor_error_full');
             this.render();
             return;
         }
@@ -317,7 +372,7 @@ class Editor {
     // An element chosen while the connect tool is on.
     join(id) {
         const element = this.model.elements.find((e) => e.id === id);
-        if (element.type === 'system') {
+        if (UNCONNECTABLE.includes(element.type)) {
             this.say('editor_error_system');
             return;
         }
@@ -471,7 +526,8 @@ class Editor {
 
     tap(g, shift) {
         const target = g.element && this.model.elements.find((el) => el.id === g.element);
-        if (this.tool?.add && (!target || target.type === 'system')) {
+        // A new element goes on an empty place or into an area.
+        if (this.tool?.add && (!target || (AREAS.includes(target.type) && !AREAS.includes(this.tool.add)))) {
             const p = this.point(g.start);
             this.place(this.tool.add, p.x, p.y);
         } else if (this.tool?.connect && target) {
@@ -504,7 +560,7 @@ class Editor {
         // Connecting starts from the chosen element, when there is one.
         if (this.tool?.connect && this.selected.size === 1) {
             const [from] = this.selected;
-            if (this.model.elements.find((e) => e.id === from).type !== 'system') {
+            if (!UNCONNECTABLE.includes(this.model.elements.find((e) => e.id === from).type)) {
                 this.tool.from = from;
             }
         }
@@ -592,6 +648,16 @@ class Editor {
                 ops.swap(this.model, this.relation);
                 this.commit();
             },
+            earlier: () => {
+                this.relation = ops.shift(this.model, this.relation, -1);
+                this.commit();
+            },
+            later: () => {
+                this.relation = ops.shift(this.model, this.relation, 1);
+                this.commit();
+            },
+            code: () => this.toggleCode(),
+            codedownload: () => this.downloadCode(),
             json: () => downloadJson(ops.fragment(this.model, this.selected), this.fileName),
             svg: () => downloadSvg(this.model, this.fileName),
             png: () => downloadPng(this.model, this.fileName).catch(() => this.say('editor_error_png')),
@@ -604,6 +670,10 @@ class Editor {
         const target = e.target;
         // The editor can stand inside a form: its own fields are not for the form.
         e.stopPropagation();
+        if (target.dataset.region === 'language') {
+            this.showCode();
+            return;
+        }
         if (target.dataset.region === 'file') {
             const file = target.files[0];
             if (file) {
@@ -743,8 +813,8 @@ class Editor {
  * Put an editor into an element.
  *
  * @param {HTMLElement} host emptied and filled with the editor
- * @param {{model: Object, label: string, onChange: Function=, fileName: string=}} settings a valid class or use case
- *      diagram; onChange gets the JSON text of the diagram after every change
+ * @param {{model: Object, label: string, onChange: Function=, fileName: string=}} settings a valid diagram; onChange gets
+ *      the JSON text of the diagram after every change
  * @returns {Promise<Editor>}
  */
 export const createEditor = async(host, settings) => {
@@ -756,6 +826,7 @@ export const createEditor = async(host, settings) => {
         label: settings.label,
         elements: TYPES[kind].elements.map((type) => ({type, name: names[`type_${type}`]})),
         relations: TYPES[kind].relations.map((type) => ({type, name: names[`relation_${type}`]})),
+        code: kind === 'class',
     });
     await Templates.replaceNodeContents(host, html, js);
     editor.start();

@@ -30,7 +30,7 @@ export const SCHEMA = 'projectlab-uml-v1';
 /** All diagram kinds of the format. */
 export const KINDS = ['class', 'usecase', 'component', 'deployment', 'sequence', 'activity'];
 
-/** Element and relation types of the kinds this version understands. */
+/** Element and relation types by kind. */
 export const TYPES = {
     'class': {
         elements: ['class', 'interface', 'abstract', 'enum'],
@@ -40,7 +40,38 @@ export const TYPES = {
         elements: ['actor', 'usecase', 'system'],
         relations: ['association', 'include', 'extend', 'generalization'],
     },
+    'component': {
+        elements: ['component', 'interface'],
+        relations: ['association', 'realization', 'dependency'],
+    },
+    'deployment': {
+        elements: ['node', 'artifact'],
+        relations: ['association', 'dependency'],
+    },
+    'sequence': {
+        elements: ['lifeline', 'actor', 'loop', 'opt', 'alt', 'else'],
+        relations: ['sync', 'async', 'reply', 'create'],
+    },
+    'activity': {
+        elements: ['start', 'end', 'action', 'decision', 'fork', 'lane'],
+        relations: ['flow'],
+    },
 };
+
+/** The element that holds others of a kind: they name it as their parent. */
+export const CONTAINERS = {usecase: 'system', activity: 'lane', deployment: 'node'};
+
+/** Elements drawn as areas, with a width and a height. */
+export const AREAS = ['system', 'lane', 'node'];
+
+/** Fragments of a sequence diagram: a message can name one of them. */
+export const FRAGMENTS = ['loop', 'opt', 'alt', 'else'];
+
+/** Elements whose name may be empty: they are recognised by their place, not by their name. */
+export const NAMELESS = ['start', 'end', 'decision', 'fork'].concat(FRAGMENTS);
+
+/** Elements that cannot be an end of a relation. */
+export const UNCONNECTABLE = ['system', 'lane'].concat(FRAGMENTS);
 
 /** Limits. */
 export const LIMITS = {bytes: 262144, elements: 200, relations: 400, members: 50, name: 100, member: 200, coordinate: 10000,
@@ -105,22 +136,27 @@ const checkElements = (elements, kind, errors) => {
         if (!TYPES[kind].elements.includes(element.type)) {
             errors.add('element_type');
         }
-        if (!isName(element.name)) {
+        const named = NAMELESS.includes(element.type)
+            ? typeof element.name === 'string' && length(element.name) <= LIMITS.name : isName(element.name);
+        if (!named) {
             errors.add('element_name');
         }
         if (!isMembers(element.attrs) || !isMembers(element.ops)) {
             errors.add('element_members');
         }
         const coordinate = (v) => v === undefined || (Number.isInteger(v) && v >= 0 && v <= LIMITS.coordinate);
-        const side = (v) => v === undefined || (element.type === 'system' && coordinate(v) && v >= LIMITS.minSystem);
+        const side = (v) => v === undefined || (AREAS.includes(element.type) && coordinate(v) && v >= LIMITS.minSystem);
         if (!coordinate(element.x) || !coordinate(element.y) || !side(element.w) || !side(element.h)) {
             errors.add('element_position');
         }
     });
-    // The system boundary that holds a use case or an actor.
+    // The element that holds this one: a boundary, a lane or a node; the alternative of an else.
     elements.forEach((element) => {
-        if (isObject(element) && element.parent !== undefined &&
-                (kind !== 'usecase' || element.type === 'system' || types.get(element.parent) !== 'system')) {
+        if (!isObject(element) || element.parent === undefined) {
+            return;
+        }
+        const container = element.type === 'else' ? 'alt' : CONTAINERS[kind];
+        if (!container || element.type === container || types.get(element.parent) !== container) {
             errors.add('element_parent');
         }
     });
@@ -145,6 +181,9 @@ const checkRelations = (relations, kind, ids, errors) => {
         if ([relation.name, relation.roleFrom, relation.roleTo].some((t) => !isOptionalText(t, LIMITS.name))) {
             errors.add('relation_name');
         }
+        if (relation.fragment !== undefined && !(kind === 'sequence' && FRAGMENTS.includes(ids.get(relation.fragment)))) {
+            errors.add('relation_fragment');
+        }
     });
 };
 
@@ -166,10 +205,6 @@ export const validate = (model) => {
     }
     if (!KINDS.includes(model.kind)) {
         errors.add('kind');
-        return result();
-    }
-    if (!Object.prototype.hasOwnProperty.call(TYPES, model.kind)) {
-        errors.add('kind_unsupported');
         return result();
     }
     checkMeta(model.meta, errors);

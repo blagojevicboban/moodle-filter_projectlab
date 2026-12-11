@@ -24,14 +24,15 @@
 
     Context variables required for this template:
     * uniqid - prefix of the ids
-    * element - id, name, types (value, name, selected), members (attrs, ops), system (w, h); false when none
-    * relation - index, ends, types, name, multfrom, multto, rolefrom, roleto; false when none
+    * element - id, name, types (value, name, selected), members (attrs, ops), area (w, h); false when none
+    * relation - index, ends, types, name, caption (of the name), ends2 (multiplicities and roles), multfrom, multto,
+      rolefrom, roleto, message (fragments, first, last); false when none
 
     Example context (json):
     {
         "uniqid": "projectlab-editor-1",
         "element": {"id": "e1", "name": "Member", "types": [{"value": "class", "name": "Class", "selected": true}],
-            "members": {"attrs": "- name: String", "ops": ""}, "system": false},
+            "members": {"attrs": "- name: String", "ops": ""}, "area": false},
         "relation": false
     }
 }}
@@ -52,14 +53,14 @@
     <textarea class="form-control form-control-sm text-monospace font-monospace" id="{{uniqid}}-ops"
         data-field="ops" rows="4" spellcheck="false" placeholder="+ borrow(b: Book): Loan">{{ops}}</textarea>
     {{/members}}
-    {{#system}}
+    {{#area}}
     <label for="{{uniqid}}-w">{{#str}}editor_width, filter_projectlab{{/str}}</label>
     <input type="number" class="form-control form-control-sm" id="{{uniqid}}-w" data-field="w"
         value="{{w}}" min="100" max="10000" step="20">
     <label for="{{uniqid}}-h">{{#str}}editor_height, filter_projectlab{{/str}}</label>
     <input type="number" class="form-control form-control-sm" id="{{uniqid}}-h" data-field="h"
         value="{{h}}" min="100" max="10000" step="20">
-    {{/system}}
+    {{/area}}
 </div>
 {{/element}}
 {{#relation}}
@@ -69,10 +70,25 @@
     <select class="custom-select custom-select-sm form-select form-select-sm" id="{{uniqid}}-rtype" data-field="type">
         {{#types}}<option value="{{value}}" {{#selected}}selected{{/selected}}>{{name}}</option>{{/types}}
     </select>
-    <button type="button" class="btn btn-sm btn-secondary" data-action="swap">{{#str}}editor_swap, filter_projectlab{{/str}}</button>
-    <label for="{{uniqid}}-label">{{#str}}editor_label, filter_projectlab{{/str}}</label>
+    <div class="mt-2">
+        <button type="button" class="btn btn-sm btn-secondary" data-action="swap">{{#str}}editor_swap, filter_projectlab{{/str}}</button>
+    </div>
+    <label for="{{uniqid}}-label">{{caption}}</label>
     <input type="text" class="form-control form-control-sm" id="{{uniqid}}-label" data-field="name"
         value="{{name}}" maxlength="100">
+    {{#message}}
+    <label for="{{uniqid}}-fragment">{{#str}}editor_fragment, filter_projectlab{{/str}}</label>
+    <select class="custom-select custom-select-sm form-select form-select-sm" id="{{uniqid}}-fragment"
+        data-field="fragment">
+        <option value="">{{#str}}editor_nofragment, filter_projectlab{{/str}}</option>
+        {{#fragments}}<option value="{{value}}" {{#selected}}selected{{/selected}}>{{name}}</option>{{/fragments}}
+    </select>
+    <div class="mt-2">
+        <button type="button" class="btn btn-sm btn-secondary" data-action="earlier" {{#first}}disabled{{/first}}>{{#str}}editor_earlier, filter_projectlab{{/str}}</button>
+        <button type="button" class="btn btn-sm btn-secondary" data-action="later" {{#last}}disabled{{/last}}>{{#str}}editor_later, filter_projectlab{{/str}}</button>
+    </div>
+    {{/message}}
+    {{#ends2}}
     <label for="{{uniqid}}-multfrom">{{#str}}editor_multfrom, filter_projectlab{{/str}}</label>
     <input type="text" class="form-control form-control-sm" id="{{uniqid}}-multfrom" data-field="multFrom"
         value="{{multfrom}}" placeholder="0..*">
@@ -85,6 +101,7 @@
     <label for="{{uniqid}}-roleto">{{#str}}editor_roleto, filter_projectlab{{/str}}</label>
     <input type="text" class="form-control form-control-sm" id="{{uniqid}}-roleto" data-field="roleTo"
         value="{{roleto}}" maxlength="100">
+    {{/ends2}}
 </div>
 {{/relation}}
 {{^element}}{{^relation}}

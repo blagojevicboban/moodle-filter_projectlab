@@ -27,6 +27,7 @@ import {PRESETS} from '../../amd/src/presets.js';
 import * as ops from '../../amd/src/ui/ops.js';
 import {layout} from '../../amd/src/ui/layout.js';
 import {History} from '../../amd/src/ui/history.js';
+import {generate} from '../../amd/src/engine/uml/codegen.js';
 
 const copy = (value) => JSON.parse(JSON.stringify(value));
 const library = PRESETS['uml-class-library'];
@@ -156,4 +157,68 @@ test('undo and redo', () => {
     history.undo();
     history.push({n: 3});
     assert.equal(history.redo(), null);
+});
+
+const sequence = PRESETS['uml-sequence-library'];
+const activity = PRESETS['uml-activity-library'];
+const wrongOf = (reference, answer) => compare(reference, answer).items.filter((i) => !i.present || i.wrong.length)
+    .map((i) => `${i.key} ${i.wrong.join()}`);
+
+test('the order, the text and the fragment of a message count', () => {
+    const answer = copy(sequence);
+    [answer.relations[1], answer.relations[2]] = [answer.relations[2], answer.relations[1]];
+    assert.deepEqual(wrongOf(sequence, answer), ['relation:2 order']);
+    const other = copy(sequence);
+    other.relations[0].name = 'borrow(book, card)';
+    delete other.relations[3].fragment;
+    other.relations[2].name = 'nothing';
+    assert.deepEqual(wrongOf(sequence, other), ['relation:2 name', 'relation:3 fragment']);
+});
+
+test('control nodes are recognised by their place', () => {
+    const answer = copy(activity);
+    // Other ids, another order, a name on the decision and the guards in brackets.
+    answer.elements.reverse();
+    answer.elements.find((e) => e.id === 'valid').name = 'Is the card valid?';
+    answer.relations[3].name = '[Valid]';
+    assert.equal(compare(activity, answer).fraction, 1000);
+    answer.elements.find((e) => e.id === 'valid').type = 'fork';
+    assert.deepEqual(wrongOf(activity, answer).map((w) => w.split(' ')[1]), ['type']);
+});
+
+test('the editor keeps the new kinds valid', () => {
+    const model = ops.prepare(PRESETS['uml-sequence-blank']);
+    assert.equal(ops.addElement(model, 'else', 0, 0, 'Else'), null);
+    const a = ops.addElement(model, 'lifeline', 0, 300, 'Lifeline');
+    const b = ops.addElement(model, 'lifeline', 200, 0, 'Lifeline');
+    const alt = ops.addElement(model, 'alt', 0, 0, 'Alternative');
+    const other = ops.addElement(model, 'else', 0, 0, 'Else');
+    assert.equal(model.elements[3].parent, alt);
+    assert.equal(ops.addRelation(model, 'sync', a, alt), -1);
+    ops.addRelation(model, 'sync', a, b);
+    ops.addRelation(model, 'reply', b, a);
+    ops.setRelation(model, 1, 'fragment', other);
+    assert.equal(ops.shift(model, 1, -1), 0);
+    ops.move(model, [a], 40, 200);
+    assert.deepEqual([model.elements[0].x, model.elements[0].y], [40, 0]);
+    assert.equal(validate(model).ok, true);
+    const {boxes, lines} = layout(model);
+    assert.ok(boxes[2].y < lines[0].points[0].y && boxes[2].y + boxes[2].height >= lines[0].points[0].y);
+    ops.remove(model, [alt, other]);
+    assert.equal(model.relations[0].fragment, undefined);
+    assert.equal(validate(model).ok, true);
+
+    const lanes = ops.prepare(PRESETS['uml-activity-blank']);
+    const lane = ops.addElement(lanes, 'lane', 0, 0, 'Swimlane');
+    const decision = ops.addElement(lanes, 'decision', 100, 100, 'Decision');
+    assert.deepEqual([lanes.elements[1].parent, lanes.elements[1].name], [lane, '']);
+    assert.equal(ops.setElement(lanes, decision, 'type', 'action'), true);
+    assert.equal(validate(lanes).ok, true);
+});
+
+test('a class diagram becomes code', () => {
+    assert.match(generate(library, 'java'), /public class Book \{\n {4}private String isbn;[\s\S]*private List<Copy> copyList;/);
+    assert.match(generate(library, 'csharp'), /public Loan Borrow\(Copy c\)/);
+    assert.match(generate(library, 'python'), /def borrow\(self, c: Copy\) -> Loan:/);
+    assert.equal(generate(sequence, 'java'), '');
 });

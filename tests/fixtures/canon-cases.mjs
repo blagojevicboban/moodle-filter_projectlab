@@ -60,7 +60,11 @@ const SHAPES = {
     ],
 };
 
-export const BASES = [PRESETS['uml-class-library'], PRESETS['uml-usecase-library'], SHAPES];
+const OLD = [PRESETS['uml-class-library'], PRESETS['uml-usecase-library'], SHAPES];
+
+const NEWER = ['sequence', 'activity', 'component', 'deployment'].map((kind) => PRESETS[`uml-${kind}-library`]);
+
+export const BASES = OLD.concat(NEWER);
 
 const WORDS = ['Member', 'Reader', 'Figure', 'Manager', 'Loan', 'LOAN', 'Borrow a book', 'borrow_a_book', 'Other', 'Shape'];
 
@@ -71,7 +75,13 @@ const TYPES = {
     'class': {elements: ['class', 'abstract', 'interface', 'enum'],
         relations: ['association', 'aggregation', 'composition', 'generalization', 'realization', 'dependency']},
     'usecase': {elements: ['actor', 'usecase'], relations: ['association', 'include', 'extend', 'generalization']},
+    'sequence': {elements: ['lifeline', 'actor', 'loop', 'opt', 'alt'], relations: ['sync', 'async', 'reply', 'create']},
+    'activity': {elements: ['start', 'end', 'action', 'decision', 'fork'], relations: ['flow']},
+    'component': {elements: ['component', 'interface'], relations: ['association', 'realization', 'dependency']},
+    'deployment': {elements: ['node', 'artifact'], relations: ['association', 'dependency']},
 };
+
+const LABELS = ['', 'borrow(isbn)', 'findCopy()', 'copy', '[valid]', 'expired', 'new', 'refusal', 'due_date'];
 
 // One random change of a diagram, which stays valid.
 const damage = (model, rng) => {
@@ -86,7 +96,7 @@ const damage = (model, rng) => {
     };
     const changes = [
         () => element && (element.name = pick(WORDS)),
-        () => element && element.type !== 'system' && (element.type = pick(types.elements)),
+        () => element && !['system', 'lane', 'node', 'else'].includes(element.type) && (element.type = pick(types.elements)),
         () => {
             if (element) {
                 delete element.parent;
@@ -122,8 +132,49 @@ const damage = (model, rng) => {
         () => model.elements.reverse(),
         () => model.relations.reverse(),
     ];
+    // Kept apart, so that the cases of class and use case diagrams stay as they were.
+    if (model.kind !== 'class' && model.kind !== 'usecase') {
+        const fragments = model.elements.filter((e) => ['loop', 'opt', 'alt', 'else'].includes(e.type));
+        changes.push(
+            () => relation && (relation.name = pick(LABELS)),
+            () => relation && fragments.length && (relation.fragment = pick(fragments).id),
+            () => {
+                if (relation) {
+                    delete relation.fragment;
+                }
+            },
+            () => {
+                if (model.relations.length > 1) {
+                    const i = rng.int(0, model.relations.length - 2);
+                    [model.relations[i], model.relations[i + 1]] = [model.relations[i + 1], model.relations[i]];
+                }
+            }
+        );
+    }
     pick(changes)();
-    // A parent has to stay a system boundary.
+    model.elements.forEach((e) => {
+        if (e.name === '' && ['action', 'lifeline', 'actor'].includes(e.type)) {
+            e.name = 'Other';
+        }
+    });
+    // A parent has to stay a container, a fragment of a message a fragment.
+    const typeOf = new Map(model.elements.map((e) => [e.id, e.type]));
+    const container = {usecase: 'system', activity: 'lane', deployment: 'node'}[model.kind];
+    model.elements.forEach((e) => {
+        const wanted = e.type === 'else' ? 'alt' : container;
+        if (e.parent !== undefined && (e.type === wanted || typeOf.get(e.parent) !== wanted)) {
+            delete e.parent;
+        }
+        if (e.w !== undefined && !['system', 'lane', 'node'].includes(e.type)) {
+            delete e.w;
+            delete e.h;
+        }
+    });
+    model.relations.forEach((r) => {
+        if (r.fragment !== undefined && !['loop', 'opt', 'alt', 'else'].includes(typeOf.get(r.fragment))) {
+            delete r.fragment;
+        }
+    });
     model.relations = model.relations.filter((r) => model.elements.some((e) => e.id === r.from) &&
         model.elements.some((e) => e.id === r.to));
 };
@@ -142,7 +193,7 @@ const damaged = (base, rng, count) => {
 
 // Few of these are interesting enough to keep the whole result of; the marks of the others are enough.
 export const compareCases = () => {
-    const rng = createPrng(20261211);
+    let rng = createPrng(20261211);
     const options = [
         {},
         {weights: {member: 0}},
@@ -151,8 +202,12 @@ export const compareCases = () => {
         {accept: {Member: ['Reader'], 'Borrow a book': ['Loan'], String: ['Text']}, forbidden: ['Other']},
     ];
     const cases = [];
-    for (let i = 0; i < 240; i++) {
-        const reference = BASES[i % BASES.length];
+    for (let i = 0; i < 240 + 240; i++) {
+        if (i === 240) {
+            rng = createPrng(20261212);
+        }
+        const base = i < 240 ? i % OLD.length : OLD.length + i % NEWER.length;
+        const reference = BASES[base];
         const answer = damaged(reference, rng, rng.int(0, 7));
         const start = rng.int(0, 2) ? damaged(reference, rng, rng.int(1, 5)) : null;
         const option = options[rng.int(0, options.length - 1)];
@@ -160,7 +215,7 @@ export const compareCases = () => {
         const match = canon.gradeMatch(reference, answer, start, option);
         const errors = start && canon.gradeErrors(reference, start, answer, option);
         cases.push({
-            reference: i % BASES.length,
+            reference: base,
             answer: JSON.stringify(answer),
             start: start && JSON.stringify(start),
             options: option,

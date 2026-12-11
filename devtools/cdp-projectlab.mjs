@@ -151,12 +151,42 @@ try {
     const ready = `!!document.querySelector("${editor} [data-element]")`;
     await goto(url);
     await waitFor(ready, 'the editor on the page');
-    await waitFor('document.querySelectorAll("svg.filter-projectlab-diagram").length === 3', 'the three diagrams');
+    await waitFor('document.querySelectorAll("svg.filter-projectlab-diagram").length === 7', 'the seven diagrams');
     await screenshot('page.png');
     await centre('.projectlab-embed:nth-of-type(3)', 0.5, 0.5);
     await screenshot('usecase.png');
     await draw('mouse');
     await screenshot('editor.png');
+
+    // The code of the class diagram.
+    await tap(`${editor} [data-action="code"]`);
+    check(await evaluate(`document.querySelector('${editor} [data-region="source"]').value.includes('class Member')`),
+        'class: the code of the diagram');
+    await tap(`${editor} [data-action="code"]`);
+
+    // The other kinds: add an element, join two with a tap on each, undo.
+    for (const [i, kind, type, relation, from, to] of [
+        [4, 'sequence', 'lifeline', 'sync', 'member', 'desk'],
+        [5, 'activity', 'action', 'flow', 'bring', 'check'],
+        [6, 'component', 'component', 'dependency', 'web', 'database'],
+        [7, 'deployment', 'artifact', 'association', 'browser', 'war'],
+    ]) {
+        const own = `.projectlab-embed:nth-of-type(${i}) ${editor}`;
+        const before = [await count(`${own} [data-element]`), await count(`${own} [data-relation]`)];
+        await centre(own);
+        await screenshot(`${kind}.png`);
+        await tap(`${own} [data-connect="${relation}"]`);
+        await tap(`${own} [data-element="${from}"]`, 0.5, kind === 'sequence' ? 0.02 : 0.5);
+        await tap(`${own} [data-element="${to}"]`, 0.5, kind === 'sequence' ? 0.02 : 0.5);
+        check(await count(`${own} [data-relation]`) === before[1] + 1, `${kind}: two taps join two elements`);
+        await screenshot(`${kind}-joined.png`);
+        await tap(`${own} [data-action="undo"]`);
+        await tap(`${own} [data-add="${type}"]`);
+        await tap(`${own} [data-region="canvas"]`, 0.92, 0.92);
+        check(await count(`${own} [data-element]`) === before[0] + 1, `${kind}: a tap places an element`);
+        await tap(`${own} [data-action="undo"]`);
+        check(await count(`${own} [data-relation]`) === before[1], `${kind}: undo`);
+    }
 
     const cmid = new URL(url).searchParams.get('id');
     await goto(`${root}course/modedit.php?update=${cmid}`);

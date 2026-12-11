@@ -187,15 +187,21 @@ export const routeAll = (relations, byId, boxes) => {
             loops.set(from.id, n + 1);
             points = selfLoop(from, n);
         } else {
-            const obstacles = boxes.filter((b) => b.type !== 'system').map((b) => ({
+            // Boundaries and lanes are crossed freely, a node by the lines of what is inside it.
+            const holds = (b, other) => b !== other && other.x >= b.x && other.y >= b.y &&
+                other.x + other.width <= b.x + b.width && other.y + other.height <= b.y + b.height;
+            const obstacles = boxes.filter((b) => b.type !== 'system' && b.type !== 'lane' &&
+                !(b.type === 'node' && (holds(b, from) || holds(b, to)))).map((b) => ({
                 x1: b.x - MARGIN, y1: b.y - MARGIN, x2: b.x + b.width + MARGIN, y2: b.y + b.height + MARGIN,
                 own: b === from || b === to,
             }));
             const key = (b, p) => `${b.id} ${p.side} ${p.off}`;
             const penalty = (p, q) => (used.has(key(from, p)) ? 200 : 0) + (used.has(key(to, q)) ? 200 : 0) +
                 (p.off ? 4 : 0) + (q.off ? 4 : 0);
-            const starts = ports(from);
-            const ends = ports(to);
+            // A diamond and a circle are joined only in the middle of their sides.
+            const portsOf = (b) => ports(b).filter((p) => !p.off || !['start', 'end', 'decision'].includes(b.type));
+            const starts = portsOf(from);
+            const ends = portsOf(to);
             const evaluate = (p, q) => {
                 const path = connect(p, q, from, to, obstacles, taken);
                 return {p, q, points: path.points, value: path.value + penalty(p, q)};

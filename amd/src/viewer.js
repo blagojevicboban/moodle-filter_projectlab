@@ -17,7 +17,7 @@
  * Viewer of ProjectLab embeds: finds them and shows their diagram, read only, or in the editor when the embed has
  * data-mode="edit".
  *
- * Class and use case diagrams are drawn; a valid diagram of another kind says that its drawing comes later.
+ * Every kind of diagram of the format is drawn.
  *
  * @module     filter_projectlab/viewer
  * @copyright  2026 Boban Blagojević
@@ -66,7 +66,7 @@ const typeNames = async(kind) => {
  * Draw a diagram, read only, as an embed does.
  *
  * @param {HTMLElement} host emptied and filled
- * @param {Object} model a valid class or use case diagram
+ * @param {Object} model a valid diagram
  * @param {string} label accessible name
  * @returns {Promise<void>}
  */
@@ -98,8 +98,6 @@ const show = async(element) => {
     if (!model) {
         frame.appendChild(paragraph(await getString('error_config', component, errors.join(', ')),
             'filter-projectlab-error'));
-    } else if (!Object.prototype.hasOwnProperty.call(TYPES, model.kind)) {
-        frame.appendChild(paragraph(await getString('notyet', component), 'filter-projectlab-notice'));
     } else if (element.getAttribute('data-mode') === 'edit') {
         const host = document.createElement('div');
         frame.appendChild(host);
