@@ -183,6 +183,27 @@
         flex: 1 1 100%;
     }
 
+    /* One row for each group of tools, swiped sideways, so that the canvas stays on the screen. */
+    .filter-projectlab-toolbar {
+        flex-direction: column;
+        flex-wrap: nowrap;
+        gap: 0;
+    }
+
+    .filter-projectlab-tools {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: thin;
+        /* Room for the focus outline, which the scrolling row would cut off. */
+        padding: 0.25rem;
+    }
+
+    .filter-projectlab-toolsname,
+    .filter-projectlab-toolbar .btn {
+        flex: 0 0 auto;
+        white-space: nowrap;
+    }
+
     .filter-projectlab-toolbar .btn {
         min-height: 2.5rem;
         min-width: 2.5rem;

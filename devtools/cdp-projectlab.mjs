@@ -202,8 +202,10 @@ try {
     await goto(url);
     await waitFor(ready, 'the editor on the phone');
     check(await evaluate('document.documentElement.scrollWidth <= window.innerWidth'), 'phone: no sideways scrolling');
+    check(await evaluate(`document.querySelector('.filter-projectlab-toolbar').offsetHeight <= 220`),
+        'phone: the toolbar is four rows');
     await draw('touch');
-    await centre(editor, 0.5, 0);
+    await centre('.filter-projectlab-toolbar');
     await screenshot('phone.png');
 
     console.log(problems.length ? `Browser errors:\n${problems.join('\n')}` : 'No browser errors');
