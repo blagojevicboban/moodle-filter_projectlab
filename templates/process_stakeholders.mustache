@@ -1,0 +1,94 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template filter_projectlab/process_stakeholders
+
+    Stakeholders with power and interest, and the grid they fall into.
+
+    @copyright  2026 Boban Blagojević
+    @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    Example context (json):
+    {"view": false, "practice": true, "askquadrant": true, "people": [{"index": 0, "name": "Director", "power": 9, "interest": 3, "quadrantname": "Keep satisfied", "options": []}], "heads": ["Interest ≤ 5", "Interest > 5"], "grid": [{"label": "Power > 5", "cells": [{"name": "Keep satisfied", "people": "Director"}, {"name": "Manage closely", "people": ""}]}], "closely": "1", "top": "1. Director", "asked": []}
+}}
+<div class="filter-projectlab-procure filter-projectlab-stakeholders">
+    <div class="table-responsive">
+        <table class="table table-sm w-auto">
+            <caption class="sr-only">{{#str}}sh_table, filter_projectlab{{/str}}</caption>
+            <thead>
+                <tr>
+                    <th scope="col"></th>
+                    <th scope="col">{{#str}}sh_power, filter_projectlab{{/str}}</th>
+                    <th scope="col">{{#str}}sh_interest, filter_projectlab{{/str}}</th>
+                    {{#view}}<th scope="col">{{#str}}sh_quadrant, filter_projectlab{{/str}}</th>{{/view}}
+                    {{^view}}{{#askquadrant}}<th scope="col">{{#str}}sh_quadrant, filter_projectlab{{/str}}</th>{{/askquadrant}}{{/view}}
+                </tr>
+            </thead>
+            <tbody>
+                {{#people}}
+                <tr>
+                    <th scope="row">{{name}}</th>
+                    <td>{{power}}</td>
+                    <td>{{interest}}</td>
+                    {{#view}}<td>{{quadrantname}}</td>{{/view}}
+                    {{^view}}
+                    {{#askquadrant}}
+                    <td>
+                        <select class="custom-select custom-select-sm" aria-label="{{#str}}sh_quadrant, filter_projectlab{{/str}} {{name}}"
+                            data-field="ans" data-id="quadrant" data-index="{{index}}" data-key="quadrant-{{index}}">
+                            <option value="">{{#str}}proc_choose, filter_projectlab{{/str}}</option>
+                            {{#options}}<option value="{{value}}" {{#selected}}selected{{/selected}}>{{label}}</option>{{/options}}
+                        </select>
+                    </td>
+                    {{/askquadrant}}
+                    {{/view}}
+                </tr>
+                {{/people}}
+            </tbody>
+        </table>
+    </div>
+    {{#view}}
+    <table class="table table-bordered filter-projectlab-grid">
+        <caption>{{#str}}sh_grid, filter_projectlab{{/str}}</caption>
+        <thead>
+            <tr>
+                <th scope="col"></th>
+                {{#heads}}<th scope="col">{{.}}</th>{{/heads}}
+            </tr>
+        </thead>
+        <tbody>
+            {{#grid}}
+            <tr>
+                <th scope="row">{{label}}</th>
+                {{#cells}}<td><strong>{{name}}</strong><br>{{people}}</td>{{/cells}}
+            </tr>
+            {{/grid}}
+        </tbody>
+    </table>
+    <p>{{#str}}sh_closely, filter_projectlab{{/str}}: <strong>{{closely}}</strong>;
+        {{#str}}sh_top, filter_projectlab{{/str}}: <strong>{{top}}</strong></p>
+    {{/view}}
+    {{^view}}
+    <p class="small">{{#str}}sh_hint, filter_projectlab, {{split}}{{/str}}</p>
+    {{> filter_projectlab/process_asked}}
+    {{/view}}
+    {{#practice}}
+    <button type="button" class="btn btn-primary btn-sm" data-action="check" data-key="check">{{#str}}proc_check, filter_projectlab{{/str}}</button>
+    <button type="button" class="btn btn-secondary btn-sm" data-action="reset" data-key="reset">{{#str}}proc_reset, filter_projectlab{{/str}}</button>
+    <div data-region="report" role="status"></div>
+    {{/practice}}
+</div>

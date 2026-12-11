@@ -55,3 +55,14 @@
   pitanja. Ako zatreba automatski prikaz u pitanju, potreban je PHP blizanac generatora.
 - Dijagrami sekvence, aktivnosti, komponenti i raspoređivanja nisu isprobani u kvizu u pregledaču (ocenjivanje je
   pokriveno PHPUnit vektorima) ni na telefonu (na telefonu je proveren klasni dijagram).
+
+## Faza G (dokumenta)
+
+- Stakeholderi se unose u tekstu, ne prevlačenjem po mreži; mreža se vidi samo u pregledu (rešenje), ne uz zadatak.
+- Granica „visoko” je za sve stakeholdere ista (`split`); nema razlike po osi moći i interesa.
+- Zahtev za promenu ima samo dane i trošak; obim (opis) i podnosilac nisu deo proračuna. Zbir svih zahteva se primenjuje na osnovni plan odjednom (nema redosleda odobravanja i rezerve).
+- Procenti kod zahteva za promenu se računaju od zbira svih zahteva; nastavnik ne može da traži procenat pojedinačnog zahteva.
+- Obrazac proverava samo broj reči po odeljku, obavezne reči i reči koje se ne mogu testirati; ne ocenjuje sadržaj (npr. da li je cilj merljiv) ni strukturu unutar odeljka.
+- Tekst odeljka u tekstualnom obliku za nastavnika gubi prazne redove i redove koji počinju sa #.
+- Obrasci su samo šabloni preseta (engleski tekst); srpske verzije dolaze uz biblioteku preseta (faza J). Plan upravljanja projektom i lista zatvaranja kao posebni obrasci nisu urađeni (`form-closure` pokriva zatvaranje).
+- Pitanja `risk` (stakeholderi, promena) i `doc_lint` (obrazac) nisu isprobana u ručno pokrenutom kvizu (samo u pregledu iz banke).

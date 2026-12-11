@@ -25,7 +25,9 @@
  * "Name; p; i; probability %; cost" and "ask score level". Monte Carlo: "runs 1000", "deadline 30", "seed 7" and
  * "A | Name | 2 4 8 | B, C SS+1" for each activity (one number is a duration, three are optimistic, likely and
  * pessimistic). Make or buy: "quantity 100", "make fixed unit" and "buy fixed unit". Vendors: "criterion Name; weight"
- * and "vendor Name; rating rating ...". Lines starting with # are skipped.
+ * and "vendor Name; rating rating ...". Stakeholders: "split 5", "ask quadrant closely" and "Name; power; interest".
+ * Change requests: "base days cost", "tolerance 5", "ask newdays route" and "Name; days; cost". A form: "terms word, word"
+ * and, for each section, a line "== Title; least words" followed by its text. Lines starting with # are skipped.
  *
  * @module     filter_projectlab/engine/process/text
  * @copyright  2026 Boban Blagojević
@@ -375,10 +377,120 @@ const readVendors = (text, model) => {
     return lines(text).every(read) ? result : null;
 };
 
+const stakeholdersText = (model) => {
+    const out = [];
+    if (model.split !== undefined) {
+        out.push(`split ${model.split}`);
+    }
+    if (model.ask) {
+        out.push(`ask ${model.ask.join(' ')}`);
+    }
+    return out.concat(model.people.map((p) => `${p.name}; ${p.power}; ${p.interest}`)).join('\n');
+};
+
+const readStakeholders = (text, model) => {
+    const result = head(model, {people: []});
+    const read = (line) => {
+        const split = /^split\s+(\d)$/.exec(line);
+        if (split) {
+            result.split = Number(split[1]);
+            return true;
+        }
+        if (line.startsWith('ask ')) {
+            result.ask = line.split(/\s+/).slice(1);
+            return true;
+        }
+        const parts = line.split(';').map((part) => part.trim());
+        const name = parts.shift();
+        if (name === '' || parts.length !== 2 || !parts.every((part) => /^\d{1,3}$/.test(part))) {
+            return false;
+        }
+        result.people.push({name, power: Number(parts[0]), interest: Number(parts[1])});
+        return true;
+    };
+    return lines(text).every(read) ? result : null;
+};
+
+const changeText = (model) => {
+    const out = [`base ${model.base.days} ${model.base.cost}`];
+    if (model.tolerance !== undefined) {
+        out.push(`tolerance ${model.tolerance}`);
+    }
+    if (model.ask) {
+        out.push(`ask ${model.ask.join(' ')}`);
+    }
+    return out.concat(model.requests.map((r) => `${r.name}; ${r.days}; ${r.cost}`)).join('\n');
+};
+
+const readChange = (text, model) => {
+    const result = head(model, {base: {days: 0, cost: 0}, requests: []});
+    const read = (line) => {
+        let match = /^base\s+(\d{1,10})\s+(\d{1,10})$/.exec(line);
+        if (match) {
+            result.base = {days: Number(match[1]), cost: Number(match[2])};
+            return true;
+        }
+        match = /^tolerance\s+(\d{1,3})$/.exec(line);
+        if (match) {
+            result.tolerance = Number(match[1]);
+            return true;
+        }
+        if (line.startsWith('ask ')) {
+            result.ask = line.split(/\s+/).slice(1);
+            return true;
+        }
+        const parts = line.split(';').map((part) => part.trim());
+        const name = parts.shift();
+        if (name === '' || parts.length !== 2 || !parts.every((part) => /^-?\d{1,10}$/.test(part))) {
+            return false;
+        }
+        result.requests.push({name, days: Number(parts[0]), cost: Number(parts[1])});
+        return true;
+    };
+    return lines(text).every(read) ? result : null;
+};
+
+const formText = (model) => {
+    const out = [];
+    if (model.rules?.terms?.length) {
+        out.push(`terms ${model.rules.terms.join(', ')}`);
+    }
+    model.sections.forEach((s) => out.push(`== ${s.title}${s.words ? `; ${s.words}` : ''}`,
+        ...(s.text || '').split('\n').map((l) => l.trim()).filter((l) => l !== '' && l[0] !== '#')));
+    return out.join('\n');
+};
+
+const readForm = (text, model) => {
+    const result = head(model, {sections: []});
+    let open = null;
+    const read = (line) => {
+        const header = /^==\s+(.+)$/.exec(line);
+        if (header) {
+            const match = /^(.*?);\s*(\d{1,3})$/.exec(header[1]);
+            open = {title: (match ? match[1] : header[1]).trim(), ...(match ? {words: Number(match[2])} : {})};
+            result.sections.push(open);
+            return open.title !== '';
+        }
+        if (open) {
+            open.text = open.text === undefined ? line : `${open.text}\n${line}`;
+            return true;
+        }
+        const terms = /^terms\s+(.+)$/.exec(line);
+        if (terms) {
+            result.rules = {terms: terms[1].split(',').map((t) => t.trim()).filter((t) => t !== '')};
+            return true;
+        }
+        return false;
+    };
+    return lines(text).every(read) ? result : null;
+};
+
 const WRITERS = {scrum: scrumText, evm: evmText, pareto: paretoText, control: controlText, risk: riskText,
-    montecarlo: monteCarloText, makebuy: makeBuyText, vendors: vendorsText};
+    montecarlo: monteCarloText, makebuy: makeBuyText, vendors: vendorsText, stakeholders: stakeholdersText,
+    change: changeText, form: formText};
 const READERS = {scrum: readScrum, evm: readEvm, pareto: readPareto, control: readControl, risk: readRisk,
-    montecarlo: readMonteCarlo, makebuy: readMakeBuy, vendors: readVendors};
+    montecarlo: readMonteCarlo, makebuy: readMakeBuy, vendors: readVendors, stakeholders: readStakeholders,
+    change: readChange, form: readForm};
 
 /**
  * @param {Object} model cards, scrum, evm, pareto or control

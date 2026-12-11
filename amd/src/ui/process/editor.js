@@ -15,7 +15,8 @@
 
 /**
  * The process exercises: cards to order or sort, a Scrum sprint, a Kanban board, a user story, earned value, the
- * Pareto and control charts of quality, risks, a Monte Carlo run and procurement. Four modes:
+ * Pareto and control charts of quality, risks, a Monte Carlo run, procurement, stakeholders, change requests and forms of
+ * sections. Four modes:
  *
  * - view: the model as it is, nothing to change;
  * - practice: the exercise is tried on the page and checks itself;
@@ -33,21 +34,22 @@ import {validate, EVM_KEYS, EVM_WORDS, LIMITS, ASK_OF_KIND, LEVELS, BEST_WORDS} 
 import {toText, fromText} from '../../engine/process/text';
 import {simulate} from '../../engine/process/scrum';
 import {run} from '../../engine/process/kanban';
-import {lint} from '../../engine/process/lint';
+import {lint, lintForm} from '../../engine/process/lint';
 import {compute, statusOf, curves, RATIOS} from '../../engine/process/evm';
 import {pareto, control, VITAL} from '../../engine/process/quality';
 import {gradeCards, gradeScrum, gradeEvm, gradeRisk, startOf} from '../../engine/process/check';
 import {assess, matrix, levelOf, simulate as monteCarlo} from '../../engine/process/risk';
 import {makeBuy, rate} from '../../engine/process/procure';
+import {grid, impact, QUADRANTS, ROUTES, SPLIT, TOLERANCE} from '../../engine/process/govern';
 import {formatLinks} from '../../engine/plan/model';
 import {formatFixed, parseFixed} from '../../engine/fixed';
 import {drawBurndown, drawFlow, drawScurve, drawPareto, drawControl, drawHistogram} from './charts';
 
 const component = 'filter_projectlab';
 
-// The exercises of risk and procurement: the prefix of the names of their values, and the lists in an answer.
-const FAMILY = {risk: 'risk', montecarlo: 'mc', makebuy: 'mb', vendors: 'vendor'};
-const LISTS = ['score', 'level', 'emv', 'totals'];
+// The exercises of risk, procurement and governance: the prefix of the names of their values, and the lists in an answer.
+const FAMILY = {risk: 'risk', montecarlo: 'mc', makebuy: 'mb', vendors: 'vendor', stakeholders: 'sh', change: 'chg'};
+const LISTS = ['score', 'level', 'emv', 'totals', 'quadrant', 'route'];
 
 const KEYS = ['proc_burndown', 'proc_flow', 'proc_check_role', 'proc_check_goal', 'proc_check_benefit',
     'proc_check_scenarios', 'proc_check_form', 'proc_check_terms', 'proc_met_capacity', 'proc_met_commitment',
@@ -60,11 +62,16 @@ const KEYS = ['proc_burndown', 'proc_flow', 'proc_check_role', 'proc_check_goal'
     Object.entries(ASK_OF_KIND).flatMap(([kind, keys]) => keys.map((key) => `${FAMILY[kind]}_${key}`)),
     LEVELS.map((word) => `risk_word_${word}`),
     BEST_WORDS.map((word) => `mb_word_${word}`),
-    ['mc_chance_unit'],
+    ['mc_chance_unit', 'sh_power', 'sh_interest', 'form_section', 'chg_base'],
+    QUADRANTS.map((word) => `sh_word_${word}`),
+    ROUTES.map((word) => `chg_word_${word}`),
 );
 
 // The values an earned value exercise asks for unless it says which.
 const ASKED = ['cv', 'sv', 'cpi', 'spi', 'eac'];
+
+// The values of a change that can be negative.
+const CHANGE_SIGNED = ['newdays', 'newcost', 'dayspct', 'costpct'];
 
 let counter = 0;
 
@@ -356,6 +363,52 @@ class ProcessEditor {
             asked: this.askedFields(keys.filter((key) => key === 'best'), choices)};
     }
 
+    stakeholdersContext(mode) {
+        const model = this.model;
+        const result = grid(model);
+        const split = model.split ?? SPLIT;
+        const keys = model.ask || ASK_OF_KIND.stakeholders;
+        const given = this.state.answer || {};
+        const word = (quadrant) => this.names[`sh_word_${quadrant}`];
+        const people = model.people.map((p, index) => ({index, name: p.name, power: p.power, interest: p.interest,
+            quadrantname: word(result.rows[index].quadrant),
+            options: QUADRANTS.map((value) => ({value, label: word(value), selected: given.quadrant?.[index] === value}))}));
+        const cell = (quadrant) => ({name: word(quadrant), people: model.people
+            .filter((p, i) => result.rows[i].quadrant === quadrant).map((p) => p.name).join(', ')});
+        const power = this.names.sh_power;
+        const interest = this.names.sh_interest;
+        const choices = {top: model.people.map((p, i) => ({value: i + 1, label: `${i + 1}. ${p.name}`}))};
+        return {people, split, askquadrant: keys.includes('quadrant') && mode !== 'view',
+            heads: [`${interest} ≤ ${split}`, `${interest} > ${split}`],
+            grid: [{label: `${power} > ${split}`, cells: [cell('satisfied'), cell('closely')]},
+                {label: `${power} ≤ ${split}`, cells: [cell('monitor'), cell('informed')]}],
+            closely: String(result.closely), top: `${result.top}. ${model.people[result.top - 1].name}`,
+            asked: this.askedFields(keys.filter((key) => key !== 'quadrant'), choices)};
+    }
+
+    changeContext(mode) {
+        const model = this.model;
+        const result = impact(model);
+        const keys = (model.ask || ASK_OF_KIND.change).filter((key) => result[key] !== null);
+        const given = this.state.answer || {};
+        const word = (route) => this.names[`chg_word_${route}`];
+        const requests = model.requests.map((r, index) => ({index, name: r.name, days: r.days, cost: r.cost,
+            routename: word(result.route[index]),
+            options: ROUTES.map((value) => ({value, label: word(value), selected: given.route?.[index] === value}))}));
+        const results = ASK_OF_KIND.change.filter((key) => key !== 'route' && result[key] !== null)
+            .map((key) => ({label: this.valueName(key), value: String(result[key])}));
+        const basetext = this.names.chg_base.replace('{$a->days}', model.base.days).replace('{$a->cost}', model.base.cost);
+        return {basetext, tolerance: model.tolerance ?? TOLERANCE, requests,
+            askroute: keys.includes('route') && mode !== 'view', results: mode === 'view' ? results : [],
+            asked: this.askedFields(keys.filter((key) => key !== 'route'), {})};
+    }
+
+    formContext() {
+        const texts = this.state.sections || [];
+        return {sections: this.model.sections.map((s, index) => ({index, number: index + 1, title: s.title,
+            words: s.words || 1, text: texts[index]?.text || ''}))};
+    }
+
     storyContext() {
         const rules = this.model.rules || {};
         return {story: this.state.story || '', criteria: this.state.criteria || '', scenarios: rules.scenarios || 1};
@@ -398,7 +451,14 @@ class ProcessEditor {
         }
         const lines = [];
         const line = (ok, text) => lines.push({ok, text});
-        if (this.kind === 'story') {
+        if (this.kind === 'form') {
+            const result = lintForm(this.model, this.state);
+            Object.entries(result.checks).forEach(([key, ok]) => line(ok, key === 'terms' ? this.names.proc_check_terms
+                : this.names.form_section.replace('{$a}', result.titles[Number(key.slice(8)) - 1])));
+            if (result.vague.length) {
+                line(false, await getString('proc_vague', component, result.vague.join(', ')));
+            }
+        } else if (this.kind === 'story') {
             const result = lint(this.state, this.model.rules || {});
             Object.entries(result.checks).forEach(([key, ok]) => line(ok, this.names[`proc_check_${key}`]));
             if (result.vague.length) {
@@ -532,14 +592,22 @@ class ProcessEditor {
             return [0, 25];
         }
         if (key === 'top' || (key === 'best' && this.kind === 'vendors')) {
-            return [1, key === 'top' ? LIMITS.risks : LIMITS.vendors];
+            return [1, key === 'best' ? LIMITS.vendors : (this.kind === 'stakeholders' ? LIMITS.people : LIMITS.risks)];
         }
-        return this.kind === 'risk' && (key === 'emv' || key === 'total') ? [-money, money] : [0, money];
+        if (key === 'closely') {
+            return [0, LIMITS.people];
+        }
+        if (key === 'boards') {
+            return [0, LIMITS.requests];
+        }
+        const signed = this.kind === 'risk' ? ['emv', 'total'] : (this.kind === 'change' ? CHANGE_SIGNED : []);
+        return signed.includes(key) ? [-money, money] : [0, money];
     }
 
     // What a student typed or chose for a value of risk or procurement; what is not a number or a word is taken away.
     setValue(key, index, text) {
-        const words = {level: LEVELS, best: this.kind === 'makebuy' ? BEST_WORDS : null}[key];
+        const words = {level: LEVELS, quadrant: QUADRANTS, route: ROUTES,
+            best: this.kind === 'makebuy' ? BEST_WORDS : null}[key];
         let value = null;
         if (words) {
             value = words.includes(text) ? text : null;
@@ -575,6 +643,10 @@ class ProcessEditor {
         const name = e.target.dataset?.field;
         if (name === 'story' || name === 'criteria') {
             this.state[name] = e.target.value;
+            this.emit();
+            this.report();
+        } else if (name === 'section') {
+            this.state.sections[Number(e.target.dataset.index)].text = e.target.value;
             this.emit();
             this.report();
         }

@@ -439,6 +439,36 @@ Values that are not defined are not asked. A list in an answer is by the order o
 for what is not filled in. `ask` defaults to every value of the kind. The result also names the asked keys and those
 that were wrong.
 
-## 23. Not defined yet
+## 23. Stakeholders and change requests (`process/govern`, schema `projectlab-govern-v1`)
 
-Written with the phase that needs them: documents (G).
+- **Stakeholders.** Each has `power` and `interest` from 1 to 10 and a unique name. A value is *high* when it is above
+  `split` (5 unless the exercise gives 1 to 9). The place on the grid is `closely` (both high), `satisfied` (power high,
+  interest low), `informed` (power low, interest high) or `monitor` (both low). `closely` counts the first kind; `top` is
+  the place, from 1, of the greatest `power * interest`, a tie going to the greater power and then to the earlier
+  stakeholder.
+- **Change requests.** A baseline `base` of `days` (1 or more) and `cost` (0 or more) and requests with whole `days` and
+  `cost`, negative for a saving. `newdays` and `newcost` are the baseline plus the sum of all requests; `dayspct` and
+  `costpct` are `100 * sum / base` rounded half up (`costpct` is not defined when the baseline has no cost). A request goes
+  to the `manager` when `|days| * 100 <= tolerance * base.days` and `|cost| * 100 <= tolerance * base.cost` (`tolerance`
+  in percent, 5 unless given), else to the `board`; `boards` counts the second kind.
+
+## 24. Forms (`process/lint`, kind `form` of `projectlab-doc-v1`)
+
+A form is a list of unique `sections`, each with a `title`, the least number of `words` (1 unless given) and, in the
+reference only, an example `text`; `rules.terms` lists words that must be used. The words of a text are the pieces
+between spaces and line ends, after the text is normalised as for a user story, that have a letter or a digit. A check
+`section_N` holds when the Nth section has enough words (a missing text has none); `terms` holds when each term is a
+whole word of the texts together. Words that cannot be tested are pointed out as in a story and do not count. The
+fraction is the share of checks that hold. A student starts with the titles and the least words only, without the
+example texts and the terms.
+
+## 25. Marking stakeholders and change requests (`process/check`)
+
+As in section 22: for `stakeholders` each asked place on the grid is one check (equal word), `closely` and `top` are
+equal; for `change` `newdays` and `newcost` are equal, the percents within 1, each `route` equal and `boards` equal. The
+answer lists are by the order of the stakeholders or requests, with `null` for what is not filled in. `ask` defaults to
+every value of the kind that is defined.
+
+## 26. Not defined yet
+
+Written with the phase that needs them: team work (H).

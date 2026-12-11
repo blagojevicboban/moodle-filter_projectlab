@@ -17,7 +17,8 @@
  * The formats of the process exercises: cards to order or sort (projectlab-cards-v1), a Scrum team and backlog
  * (projectlab-scrum-v1), a Kanban board (projectlab-kanban-v1), a user story (projectlab-doc-v1), earned value
  * (projectlab-evm-v1), the quality charts Pareto and control (projectlab-quality-v1), risks and the Monte Carlo
- * simulation of a schedule (projectlab-risk-v1) and procurement (projectlab-procure-v1).
+ * simulation of a schedule (projectlab-risk-v1), procurement (projectlab-procure-v1), and stakeholders and change
+ * requests (projectlab-govern-v1). A form of sections (a charter, minutes) is a kind of projectlab-doc-v1.
  *
  * The rules are in docs/SEMANTICS.md; the PHP copy is qtype_projectlab\local\engine\process_model. Pure functions.
  *
@@ -27,6 +28,7 @@
  */
 
 import {validate as validatePlan, SCHEMA as PLAN_SCHEMA} from '../plan/model';
+import {QUADRANTS, ROUTES} from './govern';
 
 export const CARDS = 'projectlab-cards-v1';
 export const SCRUM = 'projectlab-scrum-v1';
@@ -36,17 +38,22 @@ export const EVM = 'projectlab-evm-v1';
 export const QUALITY = 'projectlab-quality-v1';
 export const RISK = 'projectlab-risk-v1';
 export const PROCURE = 'projectlab-procure-v1';
+export const GOVERN = 'projectlab-govern-v1';
 
 /** Schema of every kind. */
 export const SCHEMA_OF_KIND = {order: CARDS, sort: CARDS, scrum: SCRUM, kanban: KANBAN, story: DOC, evm: EVM,
-    pareto: QUALITY, control: QUALITY, risk: RISK, montecarlo: RISK, makebuy: PROCURE, vendors: PROCURE};
+    pareto: QUALITY, control: QUALITY, risk: RISK, montecarlo: RISK, makebuy: PROCURE, vendors: PROCURE,
+    form: DOC, stakeholders: GOVERN, change: GOVERN};
 
 /** The values the exercises of risk and procurement can ask for. */
 export const RISK_KEYS = ['score', 'level', 'emv', 'total', 'top'];
 export const MC_KEYS = ['chance', 'p50', 'p80', 'p90', 'base'];
 export const MAKEBUY_KEYS = ['make', 'buy', 'best', 'breakeven'];
 export const VENDOR_KEYS = ['totals', 'best'];
-export const ASK_OF_KIND = {risk: RISK_KEYS, montecarlo: MC_KEYS, makebuy: MAKEBUY_KEYS, vendors: VENDOR_KEYS};
+export const STAKEHOLDER_KEYS = ['quadrant', 'closely', 'top'];
+export const CHANGE_KEYS = ['newdays', 'newcost', 'dayspct', 'costpct', 'route', 'boards'];
+export const ASK_OF_KIND = {risk: RISK_KEYS, montecarlo: MC_KEYS, makebuy: MAKEBUY_KEYS, vendors: VENDOR_KEYS,
+    stakeholders: STAKEHOLDER_KEYS, change: CHANGE_KEYS};
 export const LEVELS = ['low', 'medium', 'high'];
 export const BEST_WORDS = ['make', 'buy', 'equal'];
 
@@ -62,7 +69,8 @@ export const LIMITS = {bytes: 131072, cards: 60, card: 200, categories: 12, name
     columns: 8, wip: 50, workers: 20, work: 100, board: 200, scenarios: 10, terms: 20, seed: 4294967295,
     periods: 24, money: 1000000000, answer: 1000000000000, causes: 20, count: 1000000, samples: 60, sample: 1000000,
     decimals: 3, risks: 30, scale: 5, percent: 100, runs: 2000, deadline: 9999, mcactivities: 50, quantity: 1000000,
-    unit: 1000000, criteria: 10, vendors: 10, weight: 100, rating: 10};
+    unit: 1000000, criteria: 10, vendors: 10, weight: 100, rating: 10, sections: 20, words: 500, people: 30, grade: 10,
+    requests: 20, change: 9999};
 
 const ID = /^[A-Za-z0-9_-]{1,32}$/;
 const BLANK = /^[ \t\r\n]*$/;
@@ -312,9 +320,75 @@ const checkVendors = (model, errors) => {
     }
 };
 
+const checkForm = (model, errors) => {
+    const section = (s) => isObject(s) && isName(s.title) && isOptionalInt(s.words, 1, LIMITS.words) &&
+        (s.text === undefined || (typeof s.text === 'string' && length(s.text) <= LIMITS.text));
+    if (!isList(model.sections, LIMITS.sections, section) || !model.sections.length ||
+            !unique(model.sections.map((s) => s.title))) {
+        errors.add('sections');
+    }
+    const rules = model.rules;
+    if (rules !== undefined && !(isObject(rules) &&
+            (rules.terms === undefined || isList(rules.terms, LIMITS.terms, (t) => isName(t))))) {
+        errors.add('doc_rules');
+    }
+};
+
+const checkStakeholders = (model, errors) => {
+    const person = (p) => isObject(p) && isName(p.name) && isInt(p.power, 1, LIMITS.grade) &&
+        isInt(p.interest, 1, LIMITS.grade);
+    if (!isList(model.people, LIMITS.people, person) || !model.people.length || !unique(model.people.map((p) => p.name))) {
+        errors.add('people');
+    }
+    if (!isOptionalInt(model.split, 1, LIMITS.grade - 1)) {
+        errors.add('split');
+    }
+    if (model.ask !== undefined &&
+            !(isList(model.ask, STAKEHOLDER_KEYS.length, (k) => STAKEHOLDER_KEYS.includes(k)) && unique(model.ask))) {
+        errors.add('ask');
+    }
+    const answer = model.answer;
+    const count = Array.isArray(model.people) ? model.people.length : 0;
+    if (answer !== undefined && !(isObject(answer) && Object.keys(answer).every((key) => STAKEHOLDER_KEYS.includes(key)) &&
+            (answer.quadrant === undefined || isList(answer.quadrant, count, (v) => v === null || QUADRANTS.includes(v))) &&
+            isOptionalInt(answer.closely, 0, LIMITS.people) && isOptionalInt(answer.top, 1, LIMITS.people))) {
+        errors.add('answer');
+    }
+};
+
+const checkChange = (model, errors) => {
+    const base = model.base;
+    if (!(isObject(base) && isInt(base.days, 1, LIMITS.deadline) && isInt(base.cost, 0, LIMITS.money))) {
+        errors.add('base');
+    }
+    if (!isOptionalInt(model.tolerance, 0, LIMITS.percent)) {
+        errors.add('tolerance');
+    }
+    const request = (r) => isObject(r) && isName(r.name) && isInt(r.days, -LIMITS.change, LIMITS.change) &&
+        isInt(r.cost, -LIMITS.money, LIMITS.money);
+    if (!isList(model.requests, LIMITS.requests, request) || !model.requests.length ||
+            !unique(model.requests.map((r) => r.name))) {
+        errors.add('requests');
+    }
+    if (model.ask !== undefined &&
+            !(isList(model.ask, CHANGE_KEYS.length, (k) => CHANGE_KEYS.includes(k)) && unique(model.ask))) {
+        errors.add('ask');
+    }
+    const answer = model.answer;
+    const count = Array.isArray(model.requests) ? model.requests.length : 0;
+    const money = LIMITS.answer;
+    if (answer !== undefined && !(isObject(answer) && Object.keys(answer).every((key) => CHANGE_KEYS.includes(key)) &&
+            isOptionalInt(answer.newdays, -money, money) && isOptionalInt(answer.newcost, -money, money) &&
+            isOptionalInt(answer.dayspct, -money, money) && isOptionalInt(answer.costpct, -money, money) &&
+            (answer.route === undefined || isList(answer.route, count, (v) => v === null || ROUTES.includes(v))) &&
+            isOptionalInt(answer.boards, 0, LIMITS.requests))) {
+        errors.add('answer');
+    }
+};
+
 const CHECKS = {order: checkCards, sort: checkCards, scrum: checkScrum, kanban: checkKanban, story: checkDoc,
     evm: checkEvm, pareto: checkQuality, control: checkQuality, risk: checkRisk, montecarlo: checkMonteCarlo,
-    makebuy: checkMakeBuy, vendors: checkVendors};
+    makebuy: checkMakeBuy, vendors: checkVendors, form: checkForm, stakeholders: checkStakeholders, change: checkChange};
 
 /**
  * Validate a process model.
@@ -413,6 +487,15 @@ export const blank = (kind) => {
     if (kind === 'vendors') {
         return {...head, criteria: [{name: 'Price', weight: 5}, {name: 'Quality', weight: 3}],
             vendors: [{name: 'Vendor A', scores: [3, 3]}, {name: 'Vendor B', scores: [3, 3]}]};
+    }
+    if (kind === 'form') {
+        return {...head, sections: [{title: 'Section 1', words: 5}]};
+    }
+    if (kind === 'stakeholders') {
+        return {...head, people: [{name: 'Stakeholder 1', power: 5, interest: 5}]};
+    }
+    if (kind === 'change') {
+        return {...head, base: {days: 100, cost: 100000}, requests: [{name: 'Request 1', days: 2, cost: 1000}]};
     }
     return {...head, story: '', criteria: ''};
 };

@@ -26,7 +26,8 @@ import {validate, blank, SCHEMA_OF_KIND} from '../../amd/src/engine/process/mode
 import {toText, fromText} from '../../amd/src/engine/process/text.js';
 import {simulate} from '../../amd/src/engine/process/scrum.js';
 import {run} from '../../amd/src/engine/process/kanban.js';
-import {lint} from '../../amd/src/engine/process/lint.js';
+import {lint, lintForm} from '../../amd/src/engine/process/lint.js';
+import {grid, impact, quadrantOf} from '../../amd/src/engine/process/govern.js';
 import {gradeCards, gradeScrum, gradeDoc, gradeEvm, gradeRisk, startOf} from '../../amd/src/engine/process/check.js';
 import {compute, curves, statusOf} from '../../amd/src/engine/process/evm.js';
 import {pareto, control} from '../../amd/src/engine/process/quality.js';
@@ -35,7 +36,7 @@ import {makeBuy, rate} from '../../amd/src/engine/process/procure.js';
 import {PRESETS} from '../../amd/src/presets.js';
 import {processVectors} from '../fixtures/process-cases.mjs';
 
-const process_ = Object.entries(PRESETS).filter(([name]) => /^(cards|scrum|kanban|story|evm|pareto|control|risk|montecarlo|makebuy|vendors)-/.test(name));
+const process_ = Object.entries(PRESETS).filter(([name]) => /^(cards|scrum|kanban|story|evm|pareto|control|risk|montecarlo|makebuy|vendors|stakeholders|change|form)-/.test(name));
 
 test('every process preset and blank model is valid', () => {
     assert.ok(process_.length >= 11);
@@ -266,6 +267,89 @@ test('risk and procurement exercises are marked by each asked number', () => {
         assert.equal(startOf(model).answer, undefined, name);
         assert.ok(gradeRisk(PRESETS[name], startOf(model)).fraction < 1000, name);
     });
+});
+
+test('the grid of stakeholders: quadrants and the greatest power times interest', () => {
+    assert.deepEqual(['closely', 'satisfied', 'informed', 'monitor'], [quadrantOf(9, 9), quadrantOf(9, 5), quadrantOf(5, 6), quadrantOf(5, 5)]);
+    assert.equal(quadrantOf(4, 4, 3), 'closely');
+    const result = grid(PRESETS['stakeholders-library']);
+    assert.deepEqual(result.rows.map((r) => r.quadrant), ['closely', 'satisfied', 'informed', 'closely', 'monitor', 'monitor',
+        'informed', 'satisfied']);
+    assert.deepEqual([result.closely, result.top], [2, 1]);
+    // The same product: the greater power wins, then the earlier one.
+    const tie = grid({people: [{name: 'A', power: 2, interest: 6}, {name: 'B', power: 6, interest: 2}, {name: 'C', power: 6, interest: 2}]});
+    assert.equal(tie.top, 2);
+});
+
+test('change requests: new baseline, percents and who decides', () => {
+    const result = impact(PRESETS['change-library']);
+    assert.deepEqual(result, {newdays: 129, newcost: 256200, dayspct: 8, costpct: 7,
+        route: ['manager', 'board', 'board', 'manager'], boards: 2});
+    // Exactly at the tolerance is the manager's; one more day is the board's.
+    const edge = {base: {days: 100, cost: 0}, tolerance: 5, requests: [{name: 'A', days: 5, cost: 0}, {name: 'B', days: -6, cost: 0}]};
+    assert.deepEqual(impact(edge).route, ['manager', 'board']);
+    assert.equal(impact(edge).costpct, null);
+    assert.equal(impact({...edge, tolerance: 0, requests: [{name: 'A', days: 0, cost: 0}]}).route[0], 'manager');
+});
+
+test('stakeholder and change exercises are marked by each asked value', () => {
+    const people = PRESETS['stakeholders-library'];
+    const right = {quadrant: ['closely', 'satisfied', 'informed', 'closely', 'monitor', 'monitor', 'informed', 'satisfied'],
+        closely: 2, top: 1};
+    assert.equal(gradeRisk(people, {answer: right}).fraction, 1000);
+    const off = gradeRisk(people, {answer: {...right, quadrant: [...right.quadrant.slice(0, 7), 'closely'], top: 2}});
+    assert.deepEqual([off.right, off.total, off.wrong], [8, 10, ['quadrant', 'top']]);
+    const change = PRESETS['change-library'];
+    const given = {newdays: 129, newcost: 256200, dayspct: 9, route: ['manager', 'board', 'board', 'manager'], boards: 2};
+    assert.equal(gradeRisk(change, {answer: given}).fraction, 1000);
+    assert.deepEqual(gradeRisk(change, {answer: {...given, dayspct: 10, newdays: 130, route: ['board', 'board', 'board', 'manager']}}).wrong,
+        ['newdays', 'dayspct', 'route']);
+    // A percent of a baseline without cost cannot be asked.
+    assert.deepEqual(gradeRisk({...change, base: {days: 120, cost: 0}, ask: ['costpct', 'boards']}, {answer: {boards: 4}}).keys, ['boards']);
+    ['stakeholders-library', 'change-library'].forEach((name) => {
+        const model = {...PRESETS[name], answer: {boards: 1, closely: 1}};
+        assert.equal(startOf(model).answer, undefined, name);
+        assert.ok(gradeRisk(PRESETS[name], startOf(model)).fraction < 1000, name);
+    });
+});
+
+test('a form needs enough words in every section and the required terms', () => {
+    const charter = PRESETS['form-charter'];
+    assert.equal(gradeDoc(charter, charter).fraction, 1000);
+    const start = startOf(charter);
+    assert.ok(start.sections.every((s) => s.text === undefined) && start.rules === undefined);
+    const empty = lintForm(charter, start);
+    assert.equal(Object.values(empty.checks).filter(Boolean).length, 0);
+    assert.deepEqual(empty.missing, ['scope', 'budget', 'sponsor']);
+    const short = {sections: charter.sections.map((s, i) => ({text: i === 2 ? 'The scope is wide' : s.text}))};
+    const result = gradeDoc(charter, short);
+    assert.equal(result.checks.section_3, false);
+    assert.equal(result.checks.terms, true);
+    assert.deepEqual(result.words.slice(0, 3), [30, 27, 4]);
+    assert.equal(result.titles[2], 'Scope');
+    // Cyrillic is counted like Latin, a vague word is pointed out and a missing text is an empty section.
+    const form = {kind: 'form', sections: [{title: 'A', words: 2}, {title: 'B'}], rules: {terms: ['Rok']}};
+    const written = lintForm(form, {sections: [{text: 'Брзо и лако'}]});
+    assert.deepEqual([written.checks.section_1, written.checks.section_2, written.checks.terms], [true, false, false]);
+    assert.deepEqual(written.vague, ['brzo', 'lako']);
+    assert.equal(lintForm(form, {sections: [{text: 5}, {text: '--'}]}).words.join(), '0,0');
+});
+
+test('the text of governance exercises and forms reads back as the same model', () => {
+    ['stakeholders-library', 'stakeholders-blank', 'change-library', 'form-charter', 'form-minutes', 'form-closure',
+        'form-changerequest'].forEach((name) => {
+        const model = PRESETS[name];
+        const back = fromText(toText(model), model);
+        assert.deepEqual(back, model, name);
+        assert.deepEqual(validate(back).errors, [], name);
+    });
+    assert.equal(fromText('Anna; 3', PRESETS['stakeholders-library']), null);
+    assert.equal(fromText('Anna; 11; 2', PRESETS['stakeholders-library']) && validate(fromText('Anna; 11; 2',
+        PRESETS['stakeholders-library'])).ok, false);
+    assert.equal(fromText('base 10', PRESETS['change-library']), null);
+    assert.equal(fromText('text before a section', PRESETS['form-charter']), null);
+    assert.deepEqual(fromText('== A; 3\none\ntwo\n== B', PRESETS['form-charter']).sections,
+        [{title: 'A', words: 3, text: 'one\ntwo'}, {title: 'B'}]);
 });
 
 test('the text of risk and procurement exercises reads back as the same model', () => {

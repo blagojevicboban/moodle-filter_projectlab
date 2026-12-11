@@ -26,11 +26,12 @@
 import {ratio, divRound} from '../fixed';
 import {createPrng} from '../prng';
 import {simulate} from './scrum';
-import {lint} from './lint';
+import {lint, lintForm} from './lint';
 import {compute, RATIOS} from './evm';
 import {EVM_WORDS, ASK_OF_KIND} from './model';
 import {assess, simulate as simulateRisk} from './risk';
 import {makeBuy, rate} from './procure';
+import {grid, impact} from './govern';
 
 // Length of the longest run, not necessarily side by side, that goes up.
 const rising = (numbers) => {
@@ -99,14 +100,14 @@ export const gradeScrum = (reference, answer) => {
 };
 
 /**
- * Mark a user story with its acceptance criteria.
+ * Mark a user story with its acceptance criteria, or the sections of a form.
  *
- * @param {Object} reference its rules
- * @param {Object} answer a story model
- * @returns {Object} the result of lint() with fraction
+ * @param {Object} reference its rules; for a form (kind form) also its sections
+ * @param {Object} answer a story model, or a form with the texts of its sections
+ * @returns {Object} the result of lint() or lintForm() with fraction
  */
 export const gradeDoc = (reference, answer) => {
-    const result = lint(answer, reference.rules || {});
+    const result = reference.kind === 'form' ? lintForm(reference, answer) : lint(answer, reference.rules || {});
     const values = Object.values(result.checks);
     return {fraction: ratio(values.filter(Boolean).length, values.length), ...result};
 };
@@ -209,15 +210,43 @@ const vendorChecks = (reference, given) => {
     return checks;
 };
 
-const RISK_CHECKS = {risk: riskChecks, montecarlo: monteCarloChecks, makebuy: makeBuyChecks, vendors: vendorChecks};
+const stakeholderChecks = (reference, given) => {
+    const result = grid(reference);
+    const checks = [];
+    (reference.ask || ASK_OF_KIND.stakeholders).forEach((key) => {
+        if (key === 'quadrant') {
+            result.rows.forEach((row, i) => checks.push([key, given.quadrant?.[i] === row.quadrant]));
+        } else {
+            checks.push([key, given[key] === result[key]]);
+        }
+    });
+    return checks;
+};
+
+const changeChecks = (reference, given) => {
+    const result = impact(reference);
+    const checks = [];
+    (reference.ask || ASK_OF_KIND.change).filter((key) => result[key] !== null).forEach((key) => {
+        if (key === 'route') {
+            result.route.forEach((route, i) => checks.push([key, given.route?.[i] === route]));
+        } else {
+            checks.push([key, within(given[key], result[key], key.endsWith('pct') ? 1 : 0)]);
+        }
+    });
+    return checks;
+};
+
+const RISK_CHECKS = {risk: riskChecks, montecarlo: monteCarloChecks, makebuy: makeBuyChecks, vendors: vendorChecks,
+    stakeholders: stakeholderChecks, change: changeChecks};
 
 /**
  * Mark the numbers a student worked out in an exercise of risk or procurement: a risk register (scores, levels,
  * expected values, the highest risk), a Monte Carlo run (chance of meeting the deadline, percentiles), make or buy and
- * the weighted score of vendors. Each asked number counts the same; the money of a risk may be one off, the total
- * as many off as there are values, and the chance one percent.
+ * the weighted score of vendors, the grid of stakeholders and the effect of change requests. Each asked number counts
+ * the same; the money of a risk may be one off, the total as many off as there are values, the chance and the percents of
+ * a change one percent.
  *
- * @param {Object} reference a risk, montecarlo, makebuy or vendors model with `ask`
+ * @param {Object} reference a risk, montecarlo, makebuy, vendors, stakeholders or change model with `ask`
  * @param {Object} answer a model of the same kind with `answer`
  * @returns {{fraction: number, right: number, total: number, wrong: string[], keys: string[]}} wrong: the keys that
  *      were not right; keys: all the keys that were asked
@@ -244,6 +273,9 @@ export const startOf = (model) => {
         delete start.plans;
     } else if (model.kind in RISK_CHECKS || model.kind === 'evm') {
         delete start.answer;
+    } else if (model.kind === 'form') {
+        start.sections = start.sections.map((s) => ({title: s.title, ...(s.words ? {words: s.words} : {})}));
+        delete start.rules;
     } else if (model.kind === 'story') {
         start.story = '';
         start.criteria = '';

@@ -3,7 +3,8 @@
 // edits the sample question and repeats the editor on a phone with touch, with a screenshot of each.
 // Usage: MOODLE_USER=admin MOODLE_PASS=... node cdp-projectlab.mjs <page> <preview> <edit form> <output folder>
 //     [<wbs preview> <cpm preview> <schedule preview> <schedule edit form>
-//     [<cards preview> <sprint preview> <story preview> <sprint edit form> <earned value preview> <risk preview>]]
+//     [<cards preview> <sprint preview> <story preview> <sprint edit form> <earned value preview> <risk preview>
+//     <stakeholders preview> <form preview>]]
 // The URLs are the lines projectlabtest.php prints; with the further four each, plans and processes are tried too.
 // BROWSER names the Chrome or Edge executable (default: Edge on Windows).
 import {spawn} from 'node:child_process';
@@ -12,7 +13,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 const [url, preview, editform, out, wbsview, cpmview, ganttview, ganttform, cardsview, scrumview, storyview, scrumform,
-    evmview, riskview] =
+    evmview, riskview, peopleview, formview] =
     process.argv.slice(2);
 const {MOODLE_USER, MOODLE_PASS} = process.env;
 if (!url || !preview || !editform || !out || !MOODLE_USER || !MOODLE_PASS) {
@@ -339,6 +340,57 @@ const processes = async() => {
     check(await count(`${vendors} .projectlab-ok`) === 2, 'vendors: the weighted scores and the best choice are right');
     await screenshot('vendors.png');
 
+    // Stakeholders, change requests and a form on the page.
+    const [people, change, form] = [22, 23, 24].map(exercise);
+    await centre(people, 0.5, 0);
+    const places = ['closely', 'satisfied', 'informed', 'closely', 'monitor', 'monitor', 'informed', 'satisfied'];
+    for (const [i, place] of places.entries()) {
+        await type(`${people} [data-key="quadrant-${i}"]`, place);
+    }
+    await type(`${people} [data-key="ans-closely"]`, '2');
+    await type(`${people} [data-key="ans-top"]`, '1');
+    await tap(`${people} [data-action="check"]`);
+    await sleep(500);
+    check(await count(`${people} .projectlab-ok`) === 3, 'stakeholders: the places, the count and the top are right');
+    await type(`${people} [data-key="quadrant-0"]`, 'monitor');
+    await tap(`${people} [data-action="check"]`);
+    await sleep(500);
+    check(await count(`${people} .projectlab-no`) === 1, 'stakeholders: a wrong place is marked wrong');
+    await screenshot('stakeholders.png');
+    await centre(change, 0.5, 0);
+    for (const [i, route] of ['manager', 'board', 'board', 'manager'].entries()) {
+        await type(`${change} [data-key="route-${i}"]`, route);
+    }
+    for (const [key, value] of [['newdays', '129'], ['newcost', '256200'], ['dayspct', '8'], ['boards', '2']]) {
+        await type(`${change} [data-key="ans-${key}"]`, value);
+    }
+    await tap(`${change} [data-action="check"]`);
+    await sleep(500);
+    check(await count(`${change} .projectlab-ok`) === 5, 'change: the new baseline, the route and the board count are right');
+    await type(`${change} [data-key="route-0"]`, 'board');
+    await tap(`${change} [data-action="check"]`);
+    await sleep(500);
+    check(await count(`${change} .projectlab-no`) === 1, 'change: a wrong route is marked wrong');
+    await screenshot('change.png');
+    await centre(form, 0.5, 0);
+    check(await count(`${form} textarea`) === 10 && await count(`${form} .projectlab-no`) === 11,
+        'form: ten sections, none of the eleven checks is met at the start');
+    const write = (n, text) => evaluate(`(() => {
+        const field = document.querySelector('${form} [data-key="section-${n}"]');
+        field.value = ${JSON.stringify(text)};
+        field.dispatchEvent(new Event('input', {bubbles: true}));
+    })()`);
+    for (let n = 0; n < 10; n++) {
+        await write(n, `${n === 0 ? 'The scope, the budget and the sponsor of the project are written here. ' : ''}` +
+            'word '.repeat(12));
+    }
+    await sleep(500);
+    check(await count(`${form} .projectlab-ok`) === 11, 'form: enough words and the required terms meet every check');
+    await write(2, 'too short');
+    await sleep(300);
+    check(await count(`${form} .projectlab-no`) === 1, 'form: a short section is marked');
+    await screenshot('form.png');
+
     await goto(cardsview);
     await waitFor(`document.querySelectorAll('.filter-projectlab-process select').length === 3`, 'the cards question');
     for (let i = 0; i < 3; i++) {
@@ -414,6 +466,43 @@ const processes = async() => {
         await screenshot('risk-question.png');
         await finish('risk question');
         await screenshot('risk-review.png');
+    }
+
+    if (peopleview) {
+        await goto(peopleview);
+        await waitFor(`!!document.querySelector('.filter-projectlab-process [data-field="ans"]')`, 'the stakeholders question');
+        check(!(await evaluate('document.body.innerHTML')).includes('"answer":{'),
+            'stakeholders question: the solution is not sent');
+        for (const [i, place] of ['satisfied', 'informed', 'closely'].entries()) {
+            await type(`.filter-projectlab-process [data-key="quadrant-${i}"]`, place);
+        }
+        await type('.filter-projectlab-process [data-key="ans-closely"]', '1');
+        await type('.filter-projectlab-process [data-key="ans-top"]', '3');
+        await screenshot('stakeholders-question.png');
+        await finish('stakeholders question');
+        check(/5 (of|od|од) 5|5 \S+ 5/.test(await evaluate('document.body.innerText')) ||
+            (await evaluate('document.body.innerText')).includes('Correct values'), 'stakeholders question: the review is marked');
+        await screenshot('stakeholders-review.png');
+    }
+
+    if (formview) {
+        await goto(formview);
+        await waitFor(`!!document.querySelector('.filter-projectlab-process [data-field="section"]')`, 'the form question');
+        // The preview of the question bank tells the teacher the right answer; what the student gets is the diagram.
+        const given = await evaluate(`document.querySelector('.qtype-projectlab-diagram').getAttribute('data-diagram')`);
+        check(!given.includes('The library needs') && !given.includes('"terms"'), 'form question: the example is not sent');
+        // The right answer: enough words in every section and the required term.
+        for (const [n, text] of ['The library needs a web catalogue.', 'The scope is the catalogue and the loans.'].entries()) {
+            await evaluate(`(() => {
+                const field = document.querySelector('.filter-projectlab-process [data-key="section-${n}"]');
+                field.value = ${JSON.stringify(text)};
+                field.dispatchEvent(new Event('input', {bubbles: true}));
+            })()`);
+        }
+        await sleep(500);
+        await screenshot('form-question.png');
+        await finish('form question');
+        await screenshot('form-review.png');
     }
 };
 

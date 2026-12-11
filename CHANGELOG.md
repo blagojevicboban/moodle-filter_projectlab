@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.0 (not released)
+
+- Stakeholders: power and interest from 1 to 10, the place of each on the grid (manage closely, keep satisfied, keep informed, monitor), how many to manage closely and who has the greatest power times interest; a student places them and works out the values the teacher asks for.
+- Change requests against a baseline: the new duration and cost, the change in percent and who decides about each request (the project manager within a tolerance, else the control board); a student works out the asked values.
+- Forms of sections (project charter, meeting minutes, change request, closing report, functional specification, test plan, test report): every section needs enough words, required terms must be used, words that cannot be tested are pointed out; the teacher writes the sections and an example text as text, English and Serbian (Latin and Cyrillic).
+- New format `projectlab-govern-v1` and the kind `form` of `projectlab-doc-v1`, written as text by the teacher.
+- Presets: `stakeholders-library`, `stakeholders-blank`, `change-library`, `form-charter`, `form-minutes`, `form-changerequest`, `form-closure`, `form-spec`, `form-testplan` and `form-testreport`.
+
 ## 0.7.0 (not released)
 
 - Risks: a register with probability and impact from 1 to 5, the score and level (low, medium, high), the 5 by 5 matrix, the expected monetary value of each risk and the total, and the highest risk; a student works out the values the teacher asks for.

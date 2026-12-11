@@ -23,9 +23,9 @@
 
 import {parseModel} from './uml/model';
 import {parsePlan, SCHEMA as PLAN} from './plan/model';
-import {parseProcess, CARDS, SCRUM, KANBAN, DOC, EVM, QUALITY, RISK, PROCURE} from './process/model';
+import {parseProcess, CARDS, SCRUM, KANBAN, DOC, EVM, QUALITY, RISK, PROCURE, GOVERN} from './process/model';
 
-const PROCESS = [CARDS, SCRUM, KANBAN, DOC, EVM, QUALITY, RISK, PROCURE];
+const PROCESS = [CARDS, SCRUM, KANBAN, DOC, EVM, QUALITY, RISK, PROCURE, GOVERN];
 
 /**
  * @param {Object|null} model
@@ -35,7 +35,8 @@ export const isPlan = (model) => model?.schema === PLAN;
 
 /**
  * @param {Object|null} model
- * @returns {boolean} is it a process exercise (cards, Scrum, Kanban, a user story, earned value, quality, risks, procurement)?
+ * @returns {boolean} is it a process exercise (cards, Scrum, Kanban, a user story or a form, earned value, quality, risks,
+ *      procurement, stakeholders, change requests)?
  */
 export const isProcess = (model) => PROCESS.includes(model?.schema);
 

@@ -137,3 +137,32 @@ export const lint = (doc, rules = {}) => {
     }
     return {checks, complete, bad, missing, vague: VAGUE.filter((word) => hasWord(all, word))};
 };
+
+// The words of a text: the pieces between spaces and line ends that have a letter or a digit.
+const countWords = (text) => normalize(text).split(/[ \n]+/).filter((piece) => /[a-z0-9]/.test(piece)).length;
+
+/**
+ * Check a form of sections (a charter, minutes, a closing report): every section needs enough words, the required terms
+ * must be used somewhere, and the words that cannot be tested are pointed out.
+ *
+ * @param {{sections: {title: string, words: number=}[], rules: {terms: string[]=}=}} reference the sections and the rules
+ * @param {{sections: {text: string=}[]}} answer the texts, in the order of the sections
+ * @returns {{checks: Object, words: number[], titles: string[], missing: string[], vague: string[]}} checks: section_1 and
+ *      so on and, with terms, terms
+ */
+export const lintForm = (reference, answer) => {
+    const texts = reference.sections.map((s, i) => (typeof answer.sections?.[i]?.text === 'string' ? answer.sections[i].text : ''));
+    const words = texts.map(countWords);
+    const checks = {};
+    reference.sections.forEach((s, i) => {
+        checks[`section_${i + 1}`] = words[i] >= (s.words || 1);
+    });
+    const all = normalize(texts.join('\n'));
+    const terms = reference.rules?.terms || [];
+    const missing = terms.filter((term) => !hasWord(all, normalize(term).trim()));
+    if (terms.length) {
+        checks.terms = missing.length === 0;
+    }
+    return {checks, words, titles: reference.sections.map((s) => s.title), missing,
+        vague: VAGUE.filter((word) => hasWord(all, word))};
+};

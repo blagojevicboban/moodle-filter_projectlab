@@ -667,3 +667,14 @@
     border-radius: 3px;
     color: #1d2125;
 }
+
+.filter-projectlab-grid td,
+.filter-projectlab-grid th {
+    min-width: 8rem;
+    vertical-align: top;
+}
+
+.filter-projectlab-stakeholders select,
+.filter-projectlab-change select {
+    min-width: 9rem;
+}

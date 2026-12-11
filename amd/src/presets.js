@@ -399,6 +399,136 @@ export const PRESETS = {
             {name: 'Spiral', scores: [7, 9, 4]},
         ],
     },
+    'stakeholders-library': {
+        schema: 'projectlab-govern-v1',
+        kind: 'stakeholders',
+        ask: ['quadrant', 'closely', 'top'],
+        people: [
+            {name: 'Head librarian', power: 9, interest: 8},
+            {name: 'School director', power: 10, interest: 4},
+            {name: 'Readers', power: 3, interest: 9},
+            {name: 'IT administrator', power: 6, interest: 6},
+            {name: 'Book publisher', power: 2, interest: 3},
+            {name: 'Local newspaper', power: 2, interest: 5},
+            {name: 'Parents association', power: 4, interest: 7},
+            {name: 'Ministry inspector', power: 8, interest: 2},
+        ],
+    },
+    'stakeholders-blank': {
+        schema: 'projectlab-govern-v1',
+        kind: 'stakeholders',
+        people: [{name: 'Sponsor', power: 9, interest: 7}, {name: 'Users', power: 3, interest: 8}],
+    },
+    'change-library': {
+        schema: 'projectlab-govern-v1',
+        kind: 'change',
+        base: {days: 120, cost: 240000},
+        tolerance: 5,
+        ask: ['newdays', 'newcost', 'dayspct', 'route', 'boards'],
+        requests: [
+            {name: 'Add a reading list page', days: 4, cost: 5000},
+            {name: 'Replace the search engine', days: 15, cost: 30000},
+            {name: 'Drop the mobile layout', days: -10, cost: -20000},
+            {name: 'Change the logo', days: 0, cost: 1200},
+        ],
+    },
+    'form-charter': {
+        schema: 'projectlab-doc-v1',
+        kind: 'form',
+        rules: {terms: ['scope', 'budget', 'sponsor']},
+        sections: [
+            {title: 'Purpose and justification', words: 10, text: 'The school library lends books on paper cards, and the\n' +
+                'lists of loans are lost every year. A web catalogue saves the time of the librarians and of the readers.'},
+            {title: 'Measurable objectives', words: 10, text: 'By 30 June the catalogue lists all 6000 books.\n' +
+                'By 30 September every loan is recorded in the catalogue and a reader can reserve a book online.'},
+            {title: 'Scope', words: 8, text: 'The scope is the catalogue, the loans, the reservations and the user manual.'},
+            {title: 'Out of scope', words: 5, text: 'Buying new books and the school web site are not part of the project.'},
+            {title: 'Deliverables', words: 8, text: 'The catalogue web application, the imported list of books, the manual for\n' +
+                'librarians and the training of two employees.'},
+            {title: 'Milestones', words: 8, text: 'Requirements on 15 March, design on 15 April, first release on 30 June,\n' +
+                'final release on 30 September.'},
+            {title: 'Budget', words: 5, text: 'The budget is 240000, with a reserve of 10 percent for the risks.'},
+            {title: 'Assumptions and risks', words: 8, text: 'We assume that the school provides a server.\n' +
+                'The main risk is that the old lists of loans are incomplete.'},
+            {title: 'Stakeholders', words: 5, text: 'The librarians, the readers, the school director and the IT administrator.'},
+            {title: 'Sponsor and project manager', words: 4, text: 'The sponsor is the school director, the project\n' +
+                'manager is the head librarian.'},
+        ],
+    },
+    'form-minutes': {
+        schema: 'projectlab-doc-v1',
+        kind: 'form',
+        rules: {terms: ['decision', 'deadline']},
+        sections: [
+            {title: 'Date, place and attendees', words: 6, text: 'Monday 3 March, school library. Ana, Marko and Jovana.'},
+            {title: 'Agenda', words: 5, text: 'Status of the catalogue, the problem with the import and the next steps.'},
+            {title: 'Decisions', words: 6, text: 'Decision: the import of the old lists is moved to the second release.'},
+            {title: 'Actions with owner and deadline', words: 8, text: 'Marko writes the import script, the deadline is\n' +
+                'Friday 14 March. Ana asks the director for the server.'},
+            {title: 'Next meeting', words: 3, text: 'Monday 10 March at the same place.'},
+        ],
+    },
+    'form-changerequest': {
+        schema: 'projectlab-doc-v1',
+        kind: 'form',
+        rules: {terms: ['scope', 'schedule', 'cost']},
+        sections: [
+            {title: 'Description of the change', words: 8, text: 'Replace the search of the catalogue with a search engine\n' +
+                'that finds the words of any form.'},
+            {title: 'Reason', words: 6, text: 'The librarians could not find books when the title was typed in a different case.'},
+            {title: 'Effect on the scope', words: 5, text: 'The scope grows by one module and a test of the search.'},
+            {title: 'Effect on the schedule and the cost', words: 8, text: 'The schedule grows by 15 days and the cost by 30000.'},
+            {title: 'Risks of the change', words: 5, text: 'The new engine may need a stronger server.'},
+            {title: 'Decision and signature', words: 4},
+        ],
+    },
+    'form-closure': {
+        schema: 'projectlab-doc-v1',
+        kind: 'form',
+        sections: [
+            {title: 'Deliverables accepted by the customer', words: 8},
+            {title: 'Goals reached and not reached', words: 8},
+            {title: 'Planned and real schedule and cost', words: 8},
+            {title: 'Open issues and who takes them over', words: 6},
+            {title: 'Lessons learned', words: 10},
+            {title: 'Release of the team and the resources', words: 5},
+        ],
+    },
+    'form-spec': {
+        schema: 'projectlab-doc-v1',
+        kind: 'form',
+        sections: [
+            {title: 'Purpose of the system', words: 8},
+            {title: 'Users and their roles', words: 8},
+            {title: 'Functional requirements', words: 15},
+            {title: 'Non-functional requirements', words: 10},
+            {title: 'Constraints and assumptions', words: 8},
+            {title: 'Acceptance criteria', words: 10},
+        ],
+    },
+    'form-testplan': {
+        schema: 'projectlab-doc-v1',
+        kind: 'form',
+        sections: [
+            {title: 'What is tested', words: 8},
+            {title: 'What is not tested', words: 5},
+            {title: 'Kinds of tests and who runs them', words: 10},
+            {title: 'Test environment and data', words: 8},
+            {title: 'Entry and exit criteria', words: 8},
+            {title: 'Schedule of the tests', words: 5},
+        ],
+    },
+    'form-testreport': {
+        schema: 'projectlab-doc-v1',
+        kind: 'form',
+        sections: [
+            {title: 'Tests run, passed and failed', words: 8},
+            {title: 'Defects found and their severity', words: 8},
+            {title: 'Defects still open', words: 5},
+            {title: 'Does the system meet the exit criteria', words: 8},
+            {title: 'Recommendation', words: 5},
+        ],
+    },
     'wbs-blank': plan('wbs', {items: []}),
     'schedule-blank': plan('schedule', {activities: []}),
     'uml-class-blank': empty('class'),
