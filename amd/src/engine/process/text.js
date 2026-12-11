@@ -19,7 +19,10 @@
  * Cards to order: one card per line, in the correct order. Cards to sort: "Category: card; card". Scrum: lines
  * "days 10", "capacity 20", "spread 0", "sprints 3", "seed 7", "member Name 4", "item US1 5 80 Name of the item",
  * "block US1 sprint 1 day 3 for 2", "absence Name sprint 1 day 2 for 1", "add US4 sprint 1 day 5",
- * "goal 150", "must US1 US2" and "solution US1 US3". Lines starting with # are skipped.
+ * "goal 150", "must US1 US2" and "solution US1 US3". Earned value: "bac 100000", "method typical", "ask cv sv cpi" and
+ * "Name; pv; ev; ac" for each period (ev and ac left out of the periods after the status date). Pareto: "Cause: count"
+ * and "vital 800". Control chart: "samples 4 5 6", "decimals 1" and "limits center sigma". Lines starting with # are
+ * skipped.
  *
  * @module     filter_projectlab/engine/process/text
  * @copyright  2026 Boban Blagojević
@@ -139,15 +142,123 @@ const readScrum = (text, model) => {
     return result;
 };
 
+const evmText = (model) => {
+    const out = [`bac ${model.bac}`];
+    if (model.method) {
+        out.push(`method ${model.method}`);
+    }
+    if (model.ask) {
+        out.push(`ask ${model.ask.join(' ')}`);
+    }
+    model.periods.forEach((p) => out.push([p.name, p.pv, p.ev, p.ac].filter((v) => v !== undefined).join('; ')));
+    return out.join('\n');
+};
+
+// A model that keeps the schema, the kind and the title of the one being edited.
+const head = (model, more) => ({schema: model.schema, kind: model.kind, ...(model.meta ? {meta: model.meta} : {}), ...more});
+
+const readEvm = (text, model) => {
+    const result = head(model, {bac: 0, periods: []});
+    const number = (word) => (/^\d{1,15}$/.test(word) ? Number(word) : NaN);
+    const read = (line) => {
+        const words = line.split(/\s+/);
+        if (line.includes(';')) {
+            const parts = line.split(';').map((part) => part.trim());
+            const name = parts.shift();
+            const values = parts.map(number);
+            if (name === '' || values.length < 1 || values.length === 2 || values.length > 3 || values.some(Number.isNaN)) {
+                return false;
+            }
+            result.periods.push({name, pv: values[0], ...(values.length === 3 ? {ev: values[1], ac: values[2]} : {})});
+            return true;
+        }
+        if (words[0] === 'bac' && words.length === 2 && !Number.isNaN(number(words[1]))) {
+            result.bac = number(words[1]);
+            return true;
+        }
+        if (words[0] === 'method' && words.length === 2) {
+            result.method = words[1];
+            return true;
+        }
+        if (words[0] === 'ask' && words.length > 1) {
+            result.ask = words.slice(1);
+            return true;
+        }
+        return false;
+    };
+    return lines(text).every(read) ? result : null;
+};
+
+const paretoText = (model) => {
+    const out = model.causes.map((c) => `${c.name}: ${c.count}`);
+    return (model.vital === undefined ? out : out.concat(`vital ${model.vital}`)).join('\n');
+};
+
+const readPareto = (text, model) => {
+    const result = head(model, {causes: []});
+    const read = (line) => {
+        const vital = /^vital\s+(\d{1,4})$/.exec(line);
+        if (vital) {
+            result.vital = Number(vital[1]);
+            return true;
+        }
+        const colon = line.lastIndexOf(':');
+        const count = line.slice(colon + 1).trim();
+        if (colon < 1 || line.slice(0, colon).trim() === '' || !/^\d{1,9}$/.test(count)) {
+            return false;
+        }
+        result.causes.push({name: line.slice(0, colon).trim(), count: Number(count)});
+        return true;
+    };
+    return lines(text).every(read) ? result : null;
+};
+
+const controlText = (model) => {
+    const out = [`samples ${model.samples.join(' ')}`];
+    if (model.decimals !== undefined) {
+        out.push(`decimals ${model.decimals}`);
+    }
+    if (model.limits) {
+        out.push(`limits ${model.limits.center} ${model.limits.sigma}`);
+    }
+    return out.join('\n');
+};
+
+const readControl = (text, model) => {
+    const result = head(model, {samples: []});
+    const read = (line) => {
+        let match = /^samples((?:\s+-?\d{1,7})+)$/.exec(line);
+        if (match) {
+            result.samples.push(...match[1].trim().split(/\s+/).map(Number));
+            return true;
+        }
+        match = /^decimals\s+(\d)$/.exec(line);
+        if (match) {
+            result.decimals = Number(match[1]);
+            return true;
+        }
+        match = /^limits\s+(-?\d{1,7})\s+(\d{1,7})$/.exec(line);
+        if (match) {
+            result.limits = {center: Number(match[1]), sigma: Number(match[2])};
+            return true;
+        }
+        return false;
+    };
+    return lines(text).every(read) ? result : null;
+};
+
+const WRITERS = {scrum: scrumText, evm: evmText, pareto: paretoText, control: controlText};
+const READERS = {scrum: readScrum, evm: readEvm, pareto: readPareto, control: readControl};
+
 /**
- * @param {Object} model cards or scrum
+ * @param {Object} model cards, scrum, evm, pareto or control
  * @returns {string}
  */
-export const toText = (model) => (model.kind === 'scrum' ? scrumText(model) : cardsText(model));
+export const toText = (model) => (WRITERS[model.kind] || cardsText)(model);
 
 /**
  * @param {string} text
  * @param {Object} model the one being edited: its kind and title are kept
  * @returns {Object|null} null when a line cannot be read; the result still has to be validated
  */
-export const fromText = (text, model) => (model.kind === 'scrum' ? readScrum(text, model) : readCards(text, model));
+export const fromText = (text, model) => (READERS[model.kind] || readCards)(text, model);

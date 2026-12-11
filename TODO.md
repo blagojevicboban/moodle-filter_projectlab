@@ -21,6 +21,16 @@
 - Zavisnosti se zadaju u tabeli, ne prevlačenjem po Gantu.
 - Zadatak `cpm` ne traži izmenu zavisnosti do ciljnog trajanja (to pokriva samo skraćivanje u `gantt_target`).
 
+## Faza E (troškovi i kvalitet)
+
+- Zadatak „ispravi plan” (zarađena vrednost) nije urađen; pitanje `evm` traži samo brojeve na dan statusa.
+- Zarađena vrednost se zadaje zbirnim vrednostima po periodima; tabela radnih paketa sa procentom završenosti nije urađena.
+- Procena troškova (analogna, parametarska, odozdo nagore) postoji samo kao kartice za razvrstavanje, bez računanja.
+- Pareto i kontrolna karta se samo prikazuju i pišu kao tekst; nemaju pitanje u kvizu (nema PHP blizanca). Riblja kost je samo razvrstavanje uzroka po grupama (kartice), bez crteža.
+- Kontrolne liste kvaliteta i plan kvaliteta (cena kvaliteta) nisu urađeni.
+- Tolerancija kod pitanja `evm` je ista za sva pitanja (indeksi 0,005, prognoze 1% budžeta); nastavnik je ne može menjati.
+- Indeks se u polju unosi sa tačkom ili zarezom (npr. 0.85), a prikazuje se sa tri decimale.
+
 - Crtež koji učenik napravi na stranici (`data-mode="edit"`) se ne čuva na serveru; čuvanje rada dolazi uz timski rad
   (faza H) ili ranije, ako zatreba.
 - Na dijagramu slučajeva upotrebe oznaka «extend» dodiruje vrh strelice kada je veza kratka.

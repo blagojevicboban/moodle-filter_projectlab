@@ -14,7 +14,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Marking of the process exercises order_sort, scrum_sim and doc_lint, and what a student gets of an exercise.
+ * Marking of the process exercises order_sort, scrum_sim, doc_lint and evm, and what a student gets of an exercise.
  *
  * The rules are in docs/SEMANTICS.md; the PHP copy is qtype_projectlab\local\engine\process_check. Pure functions.
  *
@@ -23,10 +23,12 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {ratio} from '../fixed';
+import {ratio, divRound} from '../fixed';
 import {createPrng} from '../prng';
 import {simulate} from './scrum';
 import {lint} from './lint';
+import {compute, RATIOS} from './evm';
+import {EVM_WORDS} from './model';
 
 // Length of the longest run, not necessarily side by side, that goes up.
 const rising = (numbers) => {
@@ -107,6 +109,39 @@ export const gradeDoc = (reference, answer) => {
     return {fraction: ratio(values.filter(Boolean).length, values.length), ...result};
 };
 
+// The forecasts of an earned value exercise; the others that are numbers are ratios or variances.
+const FORECASTS = ['eac', 'etc', 'vac'];
+
+/**
+ * Mark the numbers a student worked out from the status of a project. Ratios are right within 0.005, a forecast of
+ * the cost within 1 % of the budget, the variances exactly, and the words must be the same.
+ *
+ * @param {Object} reference an evm model with `ask` (cv, sv, cpi, spi, eac by default)
+ * @param {Object} answer an evm model with `answer`
+ * @returns {{fraction: number, right: number, total: number, wrong: string[]}} wrong: the keys
+ */
+export const gradeEvm = (reference, answer) => {
+    const result = compute(reference);
+    const asked = (reference.ask || ['cv', 'sv', 'cpi', 'spi', 'eac']).filter((key) => result[key] !== null);
+    const given = answer.answer || {};
+    const near = (key, value) => {
+        if (key in EVM_WORDS) {
+            return value === result[key];
+        }
+        if (!Number.isInteger(value)) {
+            return false;
+        }
+        let limit = FORECASTS.includes(key) ? divRound(reference.bac, 100) : 0;
+        if (RATIOS.includes(key)) {
+            limit = 5;
+        }
+        return Math.abs(value - result[key]) <= limit;
+    };
+    const wrong = asked.filter((key) => !near(key, given[key]));
+    const right = asked.length - wrong.length;
+    return {fraction: asked.length ? ratio(right, asked.length) : 0, right, total: asked.length, wrong};
+};
+
 /**
  * What a student starts an exercise with: shuffled cards without categories, a sprint without a plan, an empty story.
  *
@@ -125,6 +160,8 @@ export const startOf = (model) => {
         start.cards = shuffled.map((text) => ({text}));
     } else if (model.kind === 'scrum') {
         delete start.plans;
+    } else if (model.kind === 'evm') {
+        delete start.answer;
     } else if (model.kind === 'story') {
         start.story = '';
         start.criteria = '';

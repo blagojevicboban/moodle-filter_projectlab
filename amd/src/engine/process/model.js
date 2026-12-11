@@ -15,7 +15,8 @@
 
 /**
  * The formats of the process exercises: cards to order or sort (projectlab-cards-v1), a Scrum team and backlog
- * (projectlab-scrum-v1), a Kanban board (projectlab-kanban-v1) and a user story (projectlab-doc-v1).
+ * (projectlab-scrum-v1), a Kanban board (projectlab-kanban-v1), a user story (projectlab-doc-v1), earned value
+ * (projectlab-evm-v1) and the quality charts Pareto and control (projectlab-quality-v1).
  *
  * The rules are in docs/SEMANTICS.md; the PHP copy is qtype_projectlab\local\engine\process_model. Pure functions.
  *
@@ -28,15 +29,25 @@ export const CARDS = 'projectlab-cards-v1';
 export const SCRUM = 'projectlab-scrum-v1';
 export const KANBAN = 'projectlab-kanban-v1';
 export const DOC = 'projectlab-doc-v1';
+export const EVM = 'projectlab-evm-v1';
+export const QUALITY = 'projectlab-quality-v1';
 
 /** Schema of every kind. */
-export const SCHEMA_OF_KIND = {order: CARDS, sort: CARDS, scrum: SCRUM, kanban: KANBAN, story: DOC};
+export const SCHEMA_OF_KIND = {order: CARDS, sort: CARDS, scrum: SCRUM, kanban: KANBAN, story: DOC, evm: EVM,
+    pareto: QUALITY, control: QUALITY};
+
+/** The values an earned value exercise can ask for; the last two are words. */
+export const EVM_KEYS = ['cv', 'sv', 'cpi', 'spi', 'eac', 'etc', 'vac', 'tcpi', 'coststatus', 'timestatus'];
+export const EVM_METHODS = ['typical', 'atypical', 'combined'];
+export const EVM_WORDS = {coststatus: ['over', 'on', 'under'], timestatus: ['behind', 'on', 'ahead']};
 
 export const EVENTS = ['block', 'absence', 'add'];
 
 export const LIMITS = {bytes: 131072, cards: 60, card: 200, categories: 12, name: 100, text: 4000, members: 20,
     items: 100, events: 50, sprints: 10, days: 20, perday: 50, points: 100, value: 1000, capacity: 1000, spread: 20,
-    columns: 8, wip: 50, workers: 20, work: 100, board: 200, scenarios: 10, terms: 20, seed: 4294967295};
+    columns: 8, wip: 50, workers: 20, work: 100, board: 200, scenarios: 10, terms: 20, seed: 4294967295,
+    periods: 24, money: 1000000000, answer: 1000000000000, causes: 20, count: 1000000, samples: 60, sample: 1000000,
+    decimals: 3};
 
 const ID = /^[A-Za-z0-9_-]{1,32}$/;
 const BLANK = /^[ \t\r\n]*$/;
@@ -136,7 +147,65 @@ const checkDoc = (model, errors) => {
     }
 };
 
-const CHECKS = {order: checkCards, sort: checkCards, scrum: checkScrum, kanban: checkKanban, story: checkDoc};
+const checkEvm = (model, errors) => {
+    if (!isInt(model.bac, 1, LIMITS.money)) {
+        errors.add('bac');
+    }
+    const period = (p) => isObject(p) && isName(p.name) && isInt(p.pv, 0, LIMITS.money) &&
+        isOptionalInt(p.ev, 0, LIMITS.money) && isOptionalInt(p.ac, 0, LIMITS.money) &&
+        (p.ev === undefined) === (p.ac === undefined);
+    if (!isList(model.periods, LIMITS.periods, period) || !model.periods.length) {
+        errors.add('periods');
+    } else {
+        // The actual values run from the first period to the status date without a gap.
+        const known = model.periods.map((p) => p.ev !== undefined);
+        if (!known[0] || known.some((value, i) => i > 0 && value && !known[i - 1])) {
+            errors.add('status');
+        }
+    }
+    if (model.ask !== undefined &&
+            !(isList(model.ask, EVM_KEYS.length, (k) => EVM_KEYS.includes(k)) && unique(model.ask))) {
+        errors.add('ask');
+    }
+    if (model.method !== undefined && !EVM_METHODS.includes(model.method)) {
+        errors.add('method');
+    }
+    const answer = model.answer;
+    const value = ([key, v]) => EVM_KEYS.includes(key) &&
+        (key in EVM_WORDS ? EVM_WORDS[key].includes(v) : isInt(v, -LIMITS.answer, LIMITS.answer));
+    if (answer !== undefined && !(isObject(answer) && Object.entries(answer).every(value))) {
+        errors.add('answer');
+    }
+};
+
+const checkQuality = (model, errors) => {
+    if (model.kind === 'pareto') {
+        const cause = (c) => isObject(c) && isName(c.name) && isInt(c.count, 0, LIMITS.count);
+        if (!isList(model.causes, LIMITS.causes, cause) || model.causes.length < 2 ||
+                !unique(model.causes.map((c) => c.name))) {
+            errors.add('causes');
+        }
+        if (!isOptionalInt(model.vital, 1, 1000)) {
+            errors.add('vital');
+        }
+        return;
+    }
+    if (!isList(model.samples, LIMITS.samples, (v) => isInt(v, -LIMITS.sample, LIMITS.sample)) ||
+            model.samples.length < 5) {
+        errors.add('samples');
+    }
+    if (!isOptionalInt(model.decimals, 0, LIMITS.decimals)) {
+        errors.add('decimals');
+    }
+    const limits = model.limits;
+    if (limits !== undefined && !(isObject(limits) && isInt(limits.center, -LIMITS.sample, LIMITS.sample) &&
+            isInt(limits.sigma, 1, LIMITS.sample))) {
+        errors.add('limits');
+    }
+};
+
+const CHECKS = {order: checkCards, sort: checkCards, scrum: checkScrum, kanban: checkKanban, story: checkDoc,
+    evm: checkEvm, pareto: checkQuality, control: checkQuality};
 
 /**
  * Validate a process model.
@@ -213,6 +282,15 @@ export const blank = (kind) => {
     if (kind === 'kanban') {
         return {...head, columns: [{id: 'todo', name: 'To do'}, {id: 'doing', name: 'Doing', wip: 2, workers: 2},
             {id: 'done', name: 'Done'}], items: []};
+    }
+    if (kind === 'evm') {
+        return {...head, bac: 100000, periods: [{name: 'P1', pv: 0, ev: 0, ac: 0}]};
+    }
+    if (kind === 'pareto') {
+        return {...head, causes: [{name: 'A', count: 1}, {name: 'B', count: 1}]};
+    }
+    if (kind === 'control') {
+        return {...head, samples: [0, 0, 0, 0, 0]};
     }
     return {...head, story: '', criteria: ''};
 };

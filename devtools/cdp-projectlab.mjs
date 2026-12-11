@@ -3,7 +3,7 @@
 // edits the sample question and repeats the editor on a phone with touch, with a screenshot of each.
 // Usage: MOODLE_USER=admin MOODLE_PASS=... node cdp-projectlab.mjs <page> <preview> <edit form> <output folder>
 //     [<wbs preview> <cpm preview> <schedule preview> <schedule edit form>
-//     [<cards preview> <sprint preview> <story preview> <sprint edit form>]]
+//     [<cards preview> <sprint preview> <story preview> <sprint edit form> <earned value preview>]]
 // The URLs are the lines projectlabtest.php prints; with the further four each, plans and processes are tried too.
 // BROWSER names the Chrome or Edge executable (default: Edge on Windows).
 import {spawn} from 'node:child_process';
@@ -11,7 +11,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-const [url, preview, editform, out, wbsview, cpmview, ganttview, ganttform, cardsview, scrumview, storyview, scrumform] =
+const [url, preview, editform, out, wbsview, cpmview, ganttview, ganttform, cardsview, scrumview, storyview, scrumform,
+    evmview] =
     process.argv.slice(2);
 const {MOODLE_USER, MOODLE_PASS} = process.env;
 if (!url || !preview || !editform || !out || !MOODLE_USER || !MOODLE_PASS) {
@@ -261,6 +262,31 @@ const processes = async() => {
     check(await count(`${story} .projectlab-ok`) === 3, 'story: the three parts are found while typing');
     await screenshot('story.png');
 
+    // Earned value, Pareto and control chart on the page.
+    const [evm, pareto, chart] = [15, 16, 17].map(exercise);
+    await centre(evm, 0.5, 0);
+    check(await count(`${evm} svg.filter-projectlab-chart polyline`) === 3, 'evm: the S-curve has its three lines');
+    const asked = [['cv', '-12000'], ['sv', '-7000'], ['cpi', '0.85'], ['spi', '0.907'], ['eac', '141176']];
+    for (const [key, value] of asked) {
+        await type(`${evm} [data-key="evm-${key}"]`, value);
+    }
+    await tap(`${evm} [data-action="check"]`);
+    await sleep(500);
+    check(await count(`${evm} .projectlab-ok`) === 5, 'evm: right values are all marked right');
+    await type(`${evm} [data-key="evm-cpi"]`, '0.5');
+    await tap(`${evm} [data-action="check"]`);
+    await sleep(500);
+    check(await count(`${evm} .projectlab-no`) === 1, 'evm: a wrong index is marked wrong');
+    await screenshot('evm.png');
+    await centre(pareto, 0.5, 0);
+    check(await count(`${pareto} rect.projectlab-bar`) === 6 && await count(`${pareto} rect.projectlab-vital`) === 3,
+        'pareto: six bars, three of them the vital few');
+    await screenshot('pareto.png');
+    await centre(chart, 0.5, 0);
+    check(await count(`${chart} circle.projectlab-signal`) === 8 && await count(`${chart} .projectlab-no`) === 2,
+        'control chart: a point outside the limits and a run of seven are signalled');
+    await screenshot('control.png');
+
     await goto(cardsview);
     await waitFor(`document.querySelectorAll('.filter-projectlab-process select').length === 3`, 'the cards question');
     for (let i = 0; i < 3; i++) {
@@ -311,6 +337,18 @@ const processes = async() => {
         'form: a line that cannot be read is refused');
     await centre('#qtype-projectlab-referencediagram', 0.5, 0);
     await screenshot('scrum-form.png');
+
+    if (evmview) {
+        await goto(evmview);
+        await waitFor(`!!document.querySelector('.filter-projectlab-process [data-field="evm"]')`, 'the earned value question');
+        check(!(await evaluate('document.body.innerHTML')).includes('"answer":{'), 'evm question: the solution is not sent');
+        for (const [key, value] of [['cv', '-12000'], ['cpi', '0.769'], ['eac', '156000'], ['coststatus', 'over']]) {
+            await type(`.filter-projectlab-process [data-key="evm-${key}"]`, value);
+        }
+        await screenshot('evm-question.png');
+        await finish('evm question');
+        await screenshot('evm-review.png');
+    }
 };
 
 try {

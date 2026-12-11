@@ -14,7 +14,8 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * The charts of the process exercises: the burndown of a sprint and the cumulative flow of a Kanban board.
+ * The charts of the process exercises: the burndown of a sprint, the cumulative flow of a Kanban board, the S-curve of
+ * earned value, a Pareto chart and a control chart.
  *
  * @module     filter_projectlab/ui/process/charts
  * @copyright  2026 Boban Blagojević
@@ -92,5 +93,102 @@ export const drawFlow = (flow, names, label) => {
         svg.append(area);
         below = above;
     }
+    return svg;
+};
+
+// A frame for values from a lowest to a highest one, with a label of the first and of the last place on the x axis.
+const plane = (label, places, low, high, ends) => {
+    const svg = node('svg', {viewBox: `0 0 ${WIDTH} ${HEIGHT}`, 'class': 'filter-projectlab-chart', role: 'img',
+        'aria-label': label});
+    const x = (place) => LEFT + (WIDTH - LEFT - 8) * place / Math.max(1, places - 1);
+    const y = (value) => HEIGHT - BOTTOM - (HEIGHT - BOTTOM - TOP) * (value - low) / Math.max(1, high - low);
+    svg.append(
+        node('path', {'class': 'projectlab-axis', d: `M${LEFT} ${TOP}V${HEIGHT - BOTTOM}H${WIDTH - 8}`}),
+        node('text', {x: LEFT - 4, y: TOP + 8, 'text-anchor': 'end'}, high),
+        node('text', {x: LEFT - 4, y: HEIGHT - BOTTOM, 'text-anchor': 'end'}, low),
+        node('text', {x: LEFT, y: HEIGHT - 8}, ends[0]),
+        node('text', {x: WIDTH - 8, y: HEIGHT - 8, 'text-anchor': 'end'}, ends[1]),
+    );
+    return {svg, x, y};
+};
+
+const line = (name, values, x, y, series) => {
+    const polyline = node('polyline', {'class': `projectlab-line projectlab-${name}`,
+        points: values.map((v, i) => `${x(i)},${y(v)}`).join(' ')});
+    polyline.append(node('title', {}, series));
+    return polyline;
+};
+
+/**
+ * The S-curve: the planned value of every period and the earned value and actual cost up to the status date.
+ *
+ * @param {{names: string[], pv: number[], ev: number[], ac: number[]}} curves
+ * @param {string[]} series names of the three lines, in this order
+ * @param {string} label accessible name
+ * @returns {SVGElement}
+ */
+export const drawScurve = (curves, series, label) => {
+    const top = Math.max(1, ...curves.pv, ...curves.ev, ...curves.ac);
+    const {svg, x, y} = plane(label, curves.names.length, 0, top, [curves.names[0], curves.names.at(-1)]);
+    svg.append(line('pv', curves.pv, x, y, series[0]), line('ev', curves.ev, x, y, series[1]),
+        line('ac', curves.ac, x, y, series[2]));
+    [[series[0], 'pv'], [series[1], 'ev'], [series[2], 'ac']].forEach(([name, key], i) => {
+        svg.append(node('text', {x: LEFT + 8 + 120 * i, y: TOP + 10, 'class': `projectlab-key projectlab-${key}`}, name));
+    });
+    return svg;
+};
+
+/**
+ * Bars by cause, from the largest, with the cumulative share as a line and the line of the vital few.
+ *
+ * @param {{rows: Object[], vital: number}} data the result of pareto()
+ * @param {number} threshold share of the vital few, times 1000
+ * @param {string} label accessible name
+ * @returns {SVGElement}
+ */
+export const drawPareto = (data, threshold, label) => {
+    const {rows} = data;
+    const top = Math.max(1, ...rows.map((r) => r.count));
+    const {svg, y} = plane(label, rows.length, 0, top, ['', '']);
+    const width = (WIDTH - LEFT - 8) / rows.length;
+    // The share runs from 0 to 100 % on the same height as the counts.
+    const share = (value) => y(top * value / 1000);
+    rows.forEach((row, i) => {
+        const bar = node('rect', {'class': `projectlab-bar${i < data.vital ? ' projectlab-vital' : ''}`,
+            x: LEFT + width * i + 2, y: y(row.count), width: Math.max(1, width - 4), height: y(0) - y(row.count)});
+        bar.append(node('title', {}, `${row.name}: ${row.count}`));
+        svg.append(bar);
+    });
+    const centre = (i) => LEFT + width * (i + 0.5);
+    svg.append(
+        node('path', {'class': 'projectlab-ideal', d: `M${LEFT} ${share(threshold)}H${WIDTH - 8}`}),
+        node('polyline', {'class': 'projectlab-line projectlab-ev',
+            points: rows.map((r, i) => `${centre(i)},${share(r.cumulative)}`).join(' ')}),
+    );
+    return svg;
+};
+
+/**
+ * Samples with the centre line, the control limits and the signals marked.
+ *
+ * @param {Object} data the result of control()
+ * @param {number[]} samples
+ * @param {string} label accessible name
+ * @returns {SVGElement}
+ */
+export const drawControl = (data, samples, label) => {
+    const low = Math.min(data.lcl, ...samples);
+    const high = Math.max(data.ucl, ...samples);
+    const {svg, x, y} = plane(label, samples.length, low, high, [1, samples.length]);
+    const rule = (value, name) => node('path', {'class': `projectlab-ideal projectlab-${name}`,
+        d: `M${x(0)} ${y(value)}H${x(samples.length - 1)}`});
+    svg.append(rule(data.ucl, 'limit'), rule(data.lcl, 'limit'), rule(data.center, 'centre'),
+        node('polyline', {'class': 'projectlab-line', points: samples.map((v, i) => `${x(i)},${y(v)}`).join(' ')}));
+    samples.forEach((value, i) => {
+        const flag = data.flags[i];
+        const signal = flag.limit || flag.run;
+        svg.append(node('circle', {'class': `projectlab-point${signal ? ' projectlab-signal' : ''}`, cx: x(i), cy: y(value),
+            r: signal ? 4 : 2.5}));
+    });
     return svg;
 };

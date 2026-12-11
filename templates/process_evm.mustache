@@ -1,0 +1,89 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template filter_projectlab/process_evm
+
+    Earned value: the status table, the S-curve and the numbers to work out.
+
+    @copyright  2026 Boban Blagojević
+    @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    Example context (json):
+    {"view": false, "practice": true, "bac": 120000, "method": "typical", "periods": [{"name": "January", "pv": 20000, "ev": 18000, "ac": 21000, "status": true}], "results": [{"label": "CPI", "value": "0.850"}], "asked": [{"key": "cpi", "label": "CPI", "isword": false, "value": "", "options": []}]}
+}}
+<div class="filter-projectlab-evm">
+    <p>{{#str}}evm_bac, filter_projectlab{{/str}}: <strong>{{bac}}</strong>{{#method}}. {{#str}}evm_method, filter_projectlab{{/str}}: {{method}}{{/method}}</p>
+    <div class="table-responsive">
+        <table class="table table-sm w-auto">
+            <caption class="sr-only">{{#str}}evm_periods, filter_projectlab{{/str}}</caption>
+            <thead>
+                <tr>
+                    <th scope="col">{{#str}}evm_period, filter_projectlab{{/str}}</th>
+                    <th scope="col">{{#str}}evm_pv, filter_projectlab{{/str}}</th>
+                    <th scope="col">{{#str}}evm_ev, filter_projectlab{{/str}}</th>
+                    <th scope="col">{{#str}}evm_ac, filter_projectlab{{/str}}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#periods}}
+                <tr>
+                    <th scope="row">{{name}}{{#status}} <small class="projectlab-status">({{#str}}evm_status, filter_projectlab{{/str}})</small>{{/status}}</th>
+                    <td>{{pv}}</td>
+                    <td>{{ev}}</td>
+                    <td>{{ac}}</td>
+                </tr>
+                {{/periods}}
+            </tbody>
+        </table>
+    </div>
+    <div data-region="scurve"></div>
+    {{#view}}
+    <table class="table table-sm w-auto">
+        <caption class="sr-only">{{#str}}evm_results, filter_projectlab{{/str}}</caption>
+        <tbody>
+            {{#results}}
+            <tr><th scope="row">{{label}}</th><td>{{value}}</td></tr>
+            {{/results}}
+        </tbody>
+    </table>
+    {{/view}}
+    {{^view}}
+    <p class="small">{{#str}}evm_hint, filter_projectlab{{/str}}</p>
+    {{#asked}}
+    <div class="form-group">
+        <label for="{{uniqid}}-evm-{{key}}">{{label}}</label>
+        {{#isword}}
+        <select class="custom-select" id="{{uniqid}}-evm-{{key}}" data-field="evm" data-id="{{key}}" data-key="evm-{{key}}">
+            <option value="">{{#str}}proc_choose, filter_projectlab{{/str}}</option>
+            {{#options}}
+            <option value="{{value}}" {{#selected}}selected{{/selected}}>{{label}}</option>
+            {{/options}}
+        </select>
+        {{/isword}}
+        {{^isword}}
+        <input type="text" class="form-control" inputmode="decimal" autocomplete="off" id="{{uniqid}}-evm-{{key}}"
+            value="{{value}}" data-field="evm" data-id="{{key}}" data-key="evm-{{key}}">
+        {{/isword}}
+    </div>
+    {{/asked}}
+    {{/view}}
+    {{#practice}}
+    <button type="button" class="btn btn-primary btn-sm" data-action="check" data-key="check">{{#str}}proc_check, filter_projectlab{{/str}}</button>
+    <button type="button" class="btn btn-secondary btn-sm" data-action="reset" data-key="reset">{{#str}}proc_reset, filter_projectlab{{/str}}</button>
+    <div data-region="report" role="status"></div>
+    {{/practice}}
+</div>

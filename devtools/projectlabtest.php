@@ -43,7 +43,8 @@ foreach (['sequence', 'activity', 'component', 'deployment'] as $kind) {
     $content .= $embed("uml-{$kind}-library", ' data-mode="edit"');
 }
 $content .= $embed('wbs-library', ' data-mode="edit"') . $embed('schedule-library', ' data-mode="edit"');
-foreach (['cards-waterfall', 'cards-vmodel', 'scrum-library', 'kanban-library', 'story-blank'] as $preset) {
+foreach (['cards-waterfall', 'cards-vmodel', 'scrum-library', 'kanban-library', 'story-blank', 'evm-library',
+    'pareto-library', 'control-library'] as $preset) {
     $content .= $embed($preset, ' data-mode="edit"');
 }
 $name = 'FS test ProjectLab';
@@ -134,5 +135,15 @@ if (question_bank::is_qtype_installed('projectlab')) {
         echo $CFG->wwwroot . '/question/bank/previewquestion/preview.php?cmid=' . $bank->id . '&id=' . $question->id . PHP_EOL;
     }
     echo $CFG->wwwroot . '/question/bank/editquestion/question.php?cmid=' . $bank->id . '&id=' . $sprint->id . PHP_EOL;
+    // The question of earned value.
+    $form = $helper->get_projectlab_question_form_data_evm();
+    $form->name = 'FS test ProjectLab evm';
+    $question = $DB->get_record_sql($sql, [$category->id, $form->name], IGNORE_MULTIPLE);
+    if (!$question) {
+        $form->category = $category->id . ',' . $context->id;
+        $new = (object)['category' => $category->id, 'qtype' => 'projectlab', 'createdby' => $USER->id];
+        $question = question_bank::get_qtype('projectlab')->save_question($new, $form);
+    }
+    echo $CFG->wwwroot . '/question/bank/previewquestion/preview.php?cmid=' . $bank->id . '&id=' . $question->id . PHP_EOL;
 }
 purge_all_caches();

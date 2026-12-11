@@ -14,7 +14,8 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * The process exercises: cards to order or sort, a Scrum sprint, a Kanban board and a user story. Four modes:
+ * The process exercises: cards to order or sort, a Scrum sprint, a Kanban board, a user story, earned value and the
+ * Pareto and control charts of quality. Four modes:
  *
  * - view: the model as it is, nothing to change;
  * - practice: the exercise is tried on the page and checks itself;
@@ -28,20 +29,31 @@
 
 import Templates from 'core/templates';
 import {getString, getStrings} from 'core/str';
-import {validate} from '../../engine/process/model';
+import {validate, EVM_KEYS, EVM_WORDS, LIMITS} from '../../engine/process/model';
 import {toText, fromText} from '../../engine/process/text';
 import {simulate} from '../../engine/process/scrum';
 import {run} from '../../engine/process/kanban';
 import {lint} from '../../engine/process/lint';
-import {gradeCards, gradeScrum, startOf} from '../../engine/process/check';
-import {formatFixed} from '../../engine/fixed';
-import {drawBurndown, drawFlow} from './charts';
+import {compute, statusOf, curves, RATIOS} from '../../engine/process/evm';
+import {pareto, control, VITAL} from '../../engine/process/quality';
+import {gradeCards, gradeScrum, gradeEvm, startOf} from '../../engine/process/check';
+import {formatFixed, parseFixed} from '../../engine/fixed';
+import {drawBurndown, drawFlow, drawScurve, drawPareto, drawControl} from './charts';
 
 const component = 'filter_projectlab';
 
 const KEYS = ['proc_burndown', 'proc_flow', 'proc_check_role', 'proc_check_goal', 'proc_check_benefit',
     'proc_check_scenarios', 'proc_check_form', 'proc_check_terms', 'proc_met_capacity', 'proc_met_commitment',
-    'proc_met_value', 'proc_met_must', 'proc_event_block', 'proc_event_absence', 'proc_event_add', 'proc_nocategory'];
+    'proc_met_value', 'proc_met_must', 'proc_event_block', 'proc_event_absence', 'proc_event_add', 'proc_nocategory'].concat(
+    EVM_KEYS.map((key) => `evm_${key}`),
+    Object.entries(EVM_WORDS).flatMap(([key, words]) => words.map((word) => `evm_word_${key}_${word}`)),
+    ['evm_pv', 'evm_ev', 'evm_ac', 'evm_bac', 'evm_scurve', 'evm_method_typical', 'evm_method_atypical',
+        'evm_method_combined', 'quality_pareto_chart', 'quality_control_chart', 'quality_center', 'quality_sigma',
+        'quality_ucl', 'quality_lcl', 'quality_limits', 'quality_runs'],
+);
+
+// The values an earned value exercise asks for unless it says which.
+const ASKED = ['cv', 'sv', 'cpi', 'spi', 'eac'];
 
 let counter = 0;
 
@@ -181,12 +193,88 @@ class ProcessEditor {
             cycle: board.cycle === null ? '-' : formatFixed(Math.round(board.cycle / 100), 1)};
     }
 
+    // A number as it is typed and shown: indices with three decimals, money whole.
+    evmText(key, value) {
+        if (value === null || value === undefined) {
+            return '';
+        }
+        return RATIOS.includes(key) ? formatFixed(value, 3) : String(value);
+    }
+
+    evmContext(mode) {
+        const model = this.model;
+        const result = compute(model);
+        const status = statusOf(model);
+        const given = this.state.answer || {};
+        const periods = model.periods.map((p, i) => ({name: p.name, pv: p.pv, ev: p.ev ?? '', ac: p.ac ?? '',
+            status: i === status}));
+        const label = (key) => this.names[`evm_${key}`];
+        const word = (key, value) => this.names[`evm_word_${key}_${value}`];
+        const asked = (model.ask || ASKED).filter((key) => result[key] !== null).map((key) => ({
+            key, label: label(key), isword: key in EVM_WORDS, value: this.evmText(key, given[key]),
+            options: (EVM_WORDS[key] || []).map((value) => ({value, label: word(key, value), selected: given[key] === value})),
+        }));
+        const results = EVM_KEYS.filter((key) => result[key] !== null).map((key) => ({label: label(key),
+            value: key in EVM_WORDS ? word(key, result[key]) : this.evmText(key, result[key])}));
+        return {bac: model.bac, method: model.method ? this.names[`evm_method_${model.method}`] : '', periods, asked,
+            results: mode === 'view' ? results : []};
+    }
+
+    paretoContext() {
+        const data = pareto(this.model);
+        const percent = (value) => `${formatFixed(value, 1)} %`;
+        const rows = data.rows.map((row, i) => ({name: row.name, count: row.count, share: percent(row.share),
+            cumulative: percent(row.cumulative), vital: i < data.vital}));
+        const reached = data.vital ? data.rows[data.vital - 1].cumulative : 0;
+        const summary = data.vital ? `: ${data.vital} / ${rows.length}, ${percent(reached)}` : '';
+        return {rows, summary: this.names.quality_pareto_chart + summary};
+    }
+
+    controlContext() {
+        const data = control(this.model);
+        const decimals = this.model.decimals || 0;
+        const show = (value) => formatFixed(value, decimals);
+        const facts = ['center', 'sigma', 'ucl', 'lcl']
+            .map((key) => ({label: this.names[`quality_${key}`], value: show(data[key])}));
+        const list = data.flags.filter((f) => f.limit).map((f) => ({
+            text: this.names.quality_limits.replace('{$a}', f.index + 1)}));
+        // A run is told once, from its first to its last sample.
+        let start = null;
+        const closeRun = (end) => {
+            if (start !== null && end - start >= 1) {
+                list.push({text: this.names.quality_runs.replace('{$a->from}', start + 1).replace('{$a->to}', end + 1)});
+            }
+            start = null;
+        };
+        data.flags.forEach((f, i) => {
+            if (f.run && start === null) {
+                start = i;
+            } else if (!f.run) {
+                closeRun(i - 1);
+            }
+        });
+        closeRun(data.flags.length - 1);
+        return {facts, signals: list.length > 0, list};
+    }
+
     storyContext() {
         const rules = this.model.rules || {};
         return {story: this.state.story || '', criteria: this.state.criteria || '', scenarios: rules.scenarios || 1};
     }
 
     drawCharts() {
+        const scurve = this.region('scurve');
+        if (scurve) {
+            const {names} = this;
+            scurve.replaceChildren(drawScurve(curves(this.model), [names.evm_pv, names.evm_ev, names.evm_ac],
+                names.evm_scurve));
+        }
+        const chart = this.region('chart');
+        if (chart && this.kind === 'pareto') {
+            chart.replaceChildren(drawPareto(pareto(this.model), this.model.vital ?? VITAL, this.names.quality_pareto_chart));
+        } else if (chart) {
+            chart.replaceChildren(drawControl(control(this.model), this.model.samples, this.names.quality_control_chart));
+        }
         this.host.querySelectorAll('[data-burndown]').forEach((box) => {
             const sprint = simulate(this.model, this.plans).sprints[Number(box.dataset.burndown)];
             box.replaceChildren(drawBurndown(sprint.burndown, this.names.proc_burndown));
@@ -212,6 +300,10 @@ class ProcessEditor {
             if (result.vague.length) {
                 line(false, await getString('proc_vague', component, result.vague.join(', ')));
             }
+        } else if (this.kind === 'evm' && this.result) {
+            const values = compute(this.model);
+            (this.model.ask || ASKED).filter((key) => values[key] !== null)
+                .forEach((key) => line(!this.result.wrong.includes(key), this.names[`evm_${key}`]));
         } else if (this.result?.met) {
             Object.entries(this.result.met).forEach(([key, ok]) => line(ok, this.names[`proc_met_${key}`]));
         } else if (this.result) {
@@ -266,7 +358,7 @@ class ProcessEditor {
             this.plan = this.plan.filter((other) => other !== id);
             this.planChanged();
         } else if (action === 'check') {
-            this.result = gradeCards(this.model, this.state);
+            this.result = this.kind === 'evm' ? gradeEvm(this.model, this.state) : gradeCards(this.model, this.state);
         } else if (action === 'runsprint') {
             this.plans.push(this.plan.slice());
             // The goal belongs to the first sprint.
@@ -296,6 +388,8 @@ class ProcessEditor {
         } else if (name === 'wip') {
             const column = this.state.columns.find((c) => c.id === field.dataset.id);
             column.wip = Math.max(0, Math.min(50, Math.trunc(Number(field.value)) || 0));
+        } else if (name === 'evm') {
+            this.setAnswer(field.dataset.id, field.value);
         } else if (name === 'source') {
             this.readSource(field.value);
             return;
@@ -303,6 +397,22 @@ class ProcessEditor {
             return;
         }
         this.render();
+    }
+
+    // What a student typed for an asked value; a text that is not a number takes the value away.
+    setAnswer(key, text) {
+        const word = key in EVM_WORDS;
+        const value = word ? (EVM_WORDS[key].includes(text) ? text : null)
+            : parseFixed(text, RATIOS.includes(key) ? 3 : 0);
+        const answer = {...this.state.answer};
+        if (value === null || (!word && Math.abs(value) > LIMITS.answer)) {
+            delete answer[key];
+        } else {
+            answer[key] = value;
+        }
+        this.state.answer = answer;
+        this.result = null;
+        this.emit();
     }
 
     // The texts of a story are not drawn again while they are typed.

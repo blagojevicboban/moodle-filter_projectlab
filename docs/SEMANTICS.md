@@ -317,8 +317,17 @@ start met. `fraction = max(0, m - k) / n`, times 1000.
 | `projectlab-scrum-v1` | `scrum` | `sprintDays`, `capacity`, `spread?`, `sprints?`, `members: [{name, perDay}]`, `items: [{id, name, points, value?}]`, `events?`, `goal?: {value?, must?}`, `plans?: [[ids]]` |
 | `projectlab-kanban-v1` | `kanban` | `columns: [{id, name, wip?, workers?}]` (at least three: waiting, work, done), `items: [{id, name, work?: {column: points}}]` |
 | `projectlab-doc-v1` | `story` | `story`, `criteria`, `rules?: {scenarios?, terms?}` |
+| `projectlab-evm-v1` | `evm` | `bac`, `periods: [{name, pv, ev?, ac?}]` (cumulative), `method?`, `ask?`, `answer?` |
+| `projectlab-quality-v1` | `pareto`, `control` | `causes: [{name, count}]`, `vital?`; `samples: [integers]`, `decimals?`, `limits?: {center, sigma}` |
 
 All may have `meta.title` and an integer `seed` (0 to 2^32 - 1). The limits are `LIMITS` in the code.
+
+Money is a whole number of the smallest unit the teacher chooses and is not shown with a currency. In `evm`, `pv`,
+`ev` and `ac` are the cumulative figures at the end of each period (0 to 10^9); `ev` and `ac` are given together,
+for the periods from the first up to the status date without a gap, and the first period has them. `ask` lists what
+the student works out (any of `cv sv cpi spi eac etc vac tcpi coststatus timestatus`, none twice; `cv sv cpi spi eac`
+when missing). `answer` holds the numbers of the student: whole numbers (indices times 1000) and, for the two status
+values, a word. The quality kinds are shown and written, not marked, and have no PHP copy.
 
 ## 12. The Scrum sprint (`process/scrum`)
 
@@ -354,6 +363,39 @@ The student starts without the solution: cards shuffled by the seed (turned by o
 - `scrum_sim`: the first plan of the answer runs as sprint 1. Rules: `capacity` (committed at most the capacity) and `commitment` (every planned item done). Goals: `value` (at least `goal.value`) and, with `goal.must`, `must`. With both rules kept the fraction is the share of goals met, with one broken half of it, with both broken 0. An empty plan is no answer.
 - `doc_lint`: the share of the checks of section 14 that pass.
 
-## 16. Not defined yet
+## 16. Earned value (`process/evm`)
 
-Written with the phase that needs them: earned value (E), risk and Monte Carlo (F).
+The **status date** is the last period with `ev` and `ac`; `PV`, `EV` and `AC` are the figures of that period and
+`BAC` is `bac`. All ratios are times 1000 and rounded as in section 2; a value whose divisor is 0 is not defined
+(null) and is not asked.
+
+- `CV = EV - AC`, `SV = EV - PV`; `CPI = EV / AC` (AC > 0), `SPI = EV / PV` (PV > 0).
+- `EAC` by the `method`: `typical` (default) `round(BAC * AC / EV)` (EV > 0); `atypical` `AC + BAC - EV`;
+  `combined` `AC + m2` with `m1 = round((BAC - EV) * AC / EV)`, `m2 = round(m1 * PV / EV)` (EV, AC, PV > 0).
+- `ETC = EAC - AC`, `VAC = BAC - EAC`; `TCPI = (BAC - EV) / (BAC - AC)` (BAC differs from AC).
+- `coststatus` is `over` for CV < 0, `under` for CV > 0, else `on`; `timestatus` is `behind`, `ahead` or `on` the same
+  way for SV.
+
+The S-curve draws `PV` of every period and `EV` and `AC` up to the status date.
+
+## 17. Marking earned value (`process/check`)
+
+The student starts without `answer`. Of the asked values that are defined, each is right when: for `cv` and `sv`
+equal; for `cpi`, `spi` and `tcpi` within 5 (0.005); for `eac`, `etc` and `vac` within `round(BAC / 100)` (1 % of
+the budget, so that a forecast made from a rounded index still counts); the two status values equal. A missing
+value is wrong. `fraction = ratio(right, asked)`; with nothing defined to ask the fraction is 0 and the question cannot
+be saved.
+
+## 18. Quality charts (`process/quality`)
+
+- **Pareto.** Causes are sorted by count, largest first, equal counts in the order written. `share` and
+  `cumulative` are of the total (times 1000, rounded). The vital few are the first causes up to and including the one
+  whose cumulative share reaches `vital` (800 by default); without any count there are none.
+- **Control chart.** The centre is `limits.center` or the mean of the samples rounded; sigma is `limits.sigma` or the
+  square root, rounded down, of the mean squared distance from the centre (rounded); the limits are centre plus and
+  minus 3 sigma. A sample is a signal when it is outside the limits (strictly), and when it is one of 7 or more in a row
+  that are all above or all below the centre (a sample on the centre breaks a run).
+
+## 19. Not defined yet
+
+Written with the phase that needs them: risk and Monte Carlo (F).

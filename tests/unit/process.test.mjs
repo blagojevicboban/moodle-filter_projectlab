@@ -27,11 +27,13 @@ import {toText, fromText} from '../../amd/src/engine/process/text.js';
 import {simulate} from '../../amd/src/engine/process/scrum.js';
 import {run} from '../../amd/src/engine/process/kanban.js';
 import {lint} from '../../amd/src/engine/process/lint.js';
-import {gradeCards, gradeScrum, gradeDoc, startOf} from '../../amd/src/engine/process/check.js';
+import {gradeCards, gradeScrum, gradeDoc, gradeEvm, startOf} from '../../amd/src/engine/process/check.js';
+import {compute, curves, statusOf} from '../../amd/src/engine/process/evm.js';
+import {pareto, control} from '../../amd/src/engine/process/quality.js';
 import {PRESETS} from '../../amd/src/presets.js';
 import {processVectors} from '../fixtures/process-cases.mjs';
 
-const process_ = Object.entries(PRESETS).filter(([name]) => /^(cards|scrum|kanban|story)-/.test(name));
+const process_ = Object.entries(PRESETS).filter(([name]) => /^(cards|scrum|kanban|story|evm|pareto|control)-/.test(name));
 
 test('every process preset and blank model is valid', () => {
     assert.ok(process_.length >= 11);
@@ -113,6 +115,72 @@ test('a user story in English, Latin and Cyrillic', () => {
     const poor = lint({story: 'I want it fast', criteria: 'Then it works'}, {terms: ['book']});
     assert.deepEqual(poor.checks, {role: false, goal: true, benefit: false, scenarios: false, form: false, terms: false});
     assert.deepEqual(poor.vague, ['fast']);
+});
+
+test('earned value of the library project at the end of March', () => {
+    const model = PRESETS['evm-library'];
+    assert.equal(statusOf(model), 2);
+    assert.deepEqual(compute(model), {bac: 120000, pv: 75000, ev: 68000, ac: 80000, cv: -12000, sv: -7000, cpi: 850,
+        spi: 907, eac: 141176, etc: 61176, vac: -21176, tcpi: 1300, coststatus: 'over', timestatus: 'behind'});
+    assert.deepEqual(compute({...model, method: 'atypical'}).eac, 132000);
+    assert.equal(compute({...model, method: 'combined'}).eac, 80000 + Math.round(52000 * 80000 / 68000 * 75000 / 68000));
+    const curve = curves(model);
+    assert.deepEqual([curve.pv.length, curve.ev.length, curve.ac.length], [5, 3, 3]);
+});
+
+test('a value that cannot be told is null, and a project on plan is on', () => {
+    const start = {...PRESETS['evm-blank'], periods: [{name: 'A', pv: 0, ev: 0, ac: 0}]};
+    const result = compute(start);
+    assert.deepEqual([result.cpi, result.spi, result.eac, result.etc, result.vac], [null, null, null, null, null]);
+    assert.deepEqual([result.coststatus, result.timestatus], ['on', 'on']);
+    assert.equal(gradeEvm({...start, ask: ['cv', 'cpi']}, start).total, 1, 'only what can be told is asked');
+});
+
+test('earned value is marked by the numbers, with a small tolerance', () => {
+    const model = PRESETS['evm-library'];
+    const full = {cv: -12000, sv: -7000, cpi: 850, spi: 907, eac: 141176};
+    const mark = (answer) => gradeEvm(model, {...model, answer});
+    assert.equal(mark(full).fraction, 1000);
+    assert.equal(mark({...full, cpi: 855, eac: 142300}).fraction, 1000, 'the index to 0.005, the forecast to 1 % of the budget');
+    assert.deepEqual(mark({...full, cpi: 856, eac: 142500, cv: -12001}).wrong, ['cv', 'cpi', 'eac']);
+    assert.equal(mark({}).fraction, 0);
+    const words = {...model, ask: ['coststatus', 'timestatus']};
+    assert.equal(gradeEvm(words, {...words, answer: {coststatus: 'over', timestatus: 'behind'}}).fraction, 1000);
+    assert.equal(gradeEvm(words, {...words, answer: {coststatus: 'over', timestatus: 'ahead'}}).fraction, 500);
+    assert.equal(startOf({...model, answer: {cv: 1}}).answer, undefined);
+});
+
+test('the text of earned value, Pareto and control exercises reads back as the same model', () => {
+    process_.filter(([name]) => /^(evm|pareto|control)-/.test(name)).forEach(([name, model]) => {
+        const back = fromText(toText(model), model);
+        assert.equal(toText(back), toText(model), name);
+        assert.deepEqual(validate(back).errors, [], name);
+        assert.deepEqual(back, model, name);
+    });
+    assert.equal(fromText('bac x', PRESETS['evm-blank']), null);
+    assert.equal(fromText('Jan; 1; 2', PRESETS['evm-blank']), null);
+    assert.equal(fromText('no count', PRESETS['pareto-library']), null);
+    assert.equal(fromText('samples 1 x', PRESETS['control-library']), null);
+});
+
+test('a Pareto chart finds the vital few', () => {
+    const data = pareto(PRESETS['pareto-library']);
+    assert.deepEqual(data.rows.map((r) => r.name).slice(0, 2), ['Late requirements', 'Unclear acceptance criteria']);
+    assert.deepEqual(data.rows.map((r) => r.cumulative), [420, 690, 810, 890, 950, 1000]);
+    assert.equal(data.vital, 3);
+    assert.equal(pareto({...PRESETS['pareto-library'], vital: 400}).vital, 1);
+    assert.equal(pareto({kind: 'pareto', causes: [{name: 'A', count: 0}, {name: 'B', count: 0}]}).vital, 0);
+});
+
+test('a control chart signals a point outside the limits and a run of seven on one side', () => {
+    const data = control(PRESETS['control-library']);
+    assert.deepEqual([data.center, data.sigma, data.ucl, data.lcl], [14, 2, 20, 8]);
+    assert.deepEqual(data.flags.filter((f) => f.limit).map((f) => f.index), [9]);
+    assert.deepEqual(data.flags.filter((f) => f.run).map((f) => f.index), [13, 14, 15, 16, 17, 18, 19]);
+    const quiet = control({kind: 'control', samples: [10, 11, 9, 10, 11, 9, 10, 11, 9, 10]});
+    assert.equal(quiet.limits + quiet.runs, 0);
+    const given = control({kind: 'control', samples: [1, 2, 3, 4, 5], limits: {center: 3, sigma: 1}});
+    assert.deepEqual([given.ucl, given.lcl, given.limits], [6, 0, 0]);
 });
 
 test('the vectors for PHP are up to date', () => {

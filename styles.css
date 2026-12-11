@@ -563,3 +563,66 @@
     margin-right: 0.35em;
     border-radius: 0.15em;
 }
+
+.filter-projectlab-chart .projectlab-pv {
+    stroke: #8a8f98;
+    stroke-dasharray: 5 3;
+}
+
+.filter-projectlab-chart .projectlab-ev {
+    stroke: #3d7ab8;
+}
+
+.filter-projectlab-chart .projectlab-ac {
+    stroke: #c0504d;
+}
+
+.filter-projectlab-chart text.projectlab-key {
+    stroke: none;
+}
+
+.filter-projectlab-chart text.projectlab-pv {
+    fill: #6c7380;
+}
+
+.filter-projectlab-chart text.projectlab-ev {
+    fill: #3d7ab8;
+}
+
+.filter-projectlab-chart text.projectlab-ac {
+    fill: #c0504d;
+}
+
+.filter-projectlab-chart .projectlab-bar {
+    fill: #b8c2d1;
+}
+
+.filter-projectlab-chart .projectlab-bar.projectlab-vital {
+    fill: #e6c36a;
+}
+
+.filter-projectlab-chart .projectlab-limit {
+    stroke: #c0504d;
+}
+
+.filter-projectlab-chart .projectlab-centre {
+    stroke: #2e8b57;
+    opacity: 0.8;
+}
+
+.filter-projectlab-chart .projectlab-point {
+    fill: #3d7ab8;
+    stroke: none;
+}
+
+.filter-projectlab-chart .projectlab-point.projectlab-signal {
+    fill: #c0504d;
+}
+
+.filter-projectlab-evm input {
+    max-width: 10rem;
+}
+
+.filter-projectlab-evm td.projectlab-status {
+    font-weight: bold;
+}

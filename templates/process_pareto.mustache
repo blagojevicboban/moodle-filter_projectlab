@@ -1,0 +1,54 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template filter_projectlab/process_pareto
+
+    A Pareto chart of causes with the cumulative share and the vital few.
+
+    @copyright  2026 Boban Blagojević
+    @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    Example context (json):
+    {"summary": "3 causes make up 81 %", "rows": [{"name": "Late requirements", "count": 42, "share": "42.0 %", "cumulative": "42.0 %", "vital": true}]}
+}}
+<div class="filter-projectlab-quality">
+    <p>{{summary}}</p>
+    <div data-region="chart"></div>
+    <div class="table-responsive">
+        <table class="table table-sm w-auto">
+            <caption class="sr-only">{{#str}}quality_pareto, filter_projectlab{{/str}}</caption>
+            <thead>
+                <tr>
+                    <th scope="col">{{#str}}quality_cause, filter_projectlab{{/str}}</th>
+                    <th scope="col">{{#str}}quality_count, filter_projectlab{{/str}}</th>
+                    <th scope="col">{{#str}}quality_share, filter_projectlab{{/str}}</th>
+                    <th scope="col">{{#str}}quality_cumulative, filter_projectlab{{/str}}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#rows}}
+                <tr{{#vital}} class="table-warning"{{/vital}}>
+                    <th scope="row">{{name}}</th>
+                    <td>{{count}}</td>
+                    <td>{{share}}</td>
+                    <td>{{cumulative}}</td>
+                </tr>
+                {{/rows}}
+            </tbody>
+        </table>
+    </div>
+</div>

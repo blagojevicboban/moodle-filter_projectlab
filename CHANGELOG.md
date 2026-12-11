@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0 (not released)
+
+- Earned value: a table of cumulative planned value, earned value and actual cost by period, the S-curve, and CV, SV, CPI, SPI, EAC (three methods), ETC, VAC, TCPI with the cost and schedule status; a student works out the values the teacher asks for and checks them.
+- Quality charts: a Pareto chart with the vital few, and a control chart with 3-sigma limits and the signals (a point outside, a run of seven on one side).
+- New formats `projectlab-evm-v1` and `projectlab-quality-v1`, written as text by the teacher.
+- Presets: `evm-library`, `evm-blank`, `pareto-library`, `control-library` and cards on estimating methods, quality assurance and control, and the fishbone categories.
+
 ## 0.5.0 (not released)
 
 - Process exercises with ready presets: cards to put in order or into categories (life cycle models, V-model, roles, quality, DevOps, retrospective), a Scrum sprint with backlog, scripted events and burndown, a Kanban board with limits of work in progress and cumulative flow, a user story with acceptance criteria checked in English and Serbian.
