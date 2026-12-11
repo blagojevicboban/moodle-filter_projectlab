@@ -1,0 +1,55 @@
+.filter-projectlab-workspace {
+    border: 1px solid rgba(127, 140, 160, 0.45);
+    border-radius: 0.5rem;
+    padding: 0.75rem 1rem;
+    margin: 0.5rem 0;
+}
+
+.filter-projectlab-title {
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+}
+
+.filter-projectlab-notice,
+.filter-projectlab-error {
+    margin-bottom: 0;
+}
+
+.filter-projectlab-error {
+    color: #ca3120;
+}
+
+.filter-projectlab-scroll {
+    overflow-x: auto;
+}
+
+.filter-projectlab-diagram {
+    max-width: 100%;
+    min-width: 480px;
+    height: auto;
+    font-size: 13px;
+}
+
+.filter-projectlab-diagram text {
+    fill: currentColor;
+}
+
+.filter-projectlab-diagram .projectlab-box {
+    fill: var(--bs-body-bg, #fff);
+    stroke: currentColor;
+}
+
+.filter-projectlab-diagram .projectlab-relation {
+    stroke: currentColor;
+    stroke-width: 1.2;
+}
+
+.filter-projectlab-diagram .projectlab-hollow {
+    fill: var(--bs-body-bg, #fff);
+    stroke: currentColor;
+}
+
+.filter-projectlab-diagram .projectlab-filled {
+    fill: currentColor;
+    stroke: currentColor;
+}
