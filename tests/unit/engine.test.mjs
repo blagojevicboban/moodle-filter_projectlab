@@ -101,3 +101,12 @@ test('the shared vectors are up to date', () => {
     assert.deepEqual(json(umlVectors()), load('uml-vectors.json'));
     assert.deepEqual(json(canonVectors()), load('canon-vectors.json'));
 });
+
+test('rows of a find-the-errors exercise follow the rule of the PHP engine', async() => {
+    const {rows} = await import('../../amd/src/engine/rows.js');
+    const model = {schema: 's', kind: 'schedule', activities: [{id: 'A', name: 'Design'}, {id: 'B', name: 'Build'}],
+        risks: [{id: 'R1', name: 'Cost'}, {name: 'Delay'}, {id: 'R1', name: 'Dup'}]};
+    assert.deepEqual(rows(model).map((r) => r.id), ['activities:A', 'activities:B', 'risks:#0', 'risks:#1', 'risks:#2']);
+    assert.equal(rows(model)[1].label, 'Build');
+    assert.deepEqual(rows(null), []);
+});
