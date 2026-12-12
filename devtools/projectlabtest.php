@@ -43,9 +43,10 @@ foreach (['sequence', 'activity', 'component', 'deployment'] as $kind) {
     $content .= $embed("uml-{$kind}-library", ' data-mode="edit"');
 }
 $content .= $embed('wbs-library', ' data-mode="edit"') . $embed('schedule-library', ' data-mode="edit"');
-foreach (['cards-waterfall', 'cards-vmodel', 'scrum-library', 'kanban-library', 'story-blank', 'evm-library',
-    'pareto-library', 'control-library', 'risk-library', 'montecarlo-library', 'makebuy-library', 'vendors-library', 'stakeholders-library', 'change-library',
-    'form-charter'] as $preset) {
+$presets = ['cards-waterfall', 'cards-vmodel', 'scrum-library', 'kanban-library', 'story-blank', 'evm-library',
+    'pareto-library', 'control-library', 'risk-library', 'montecarlo-library', 'makebuy-library', 'vendors-library',
+    'stakeholders-library', 'change-library', 'form-charter'];
+foreach ($presets as $preset) {
     $content .= $embed($preset, ' data-mode="edit"');
 }
 $name = 'FS test ProjectLab';

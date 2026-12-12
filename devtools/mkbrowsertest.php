@@ -59,7 +59,10 @@ foreach ($teams as $team => $usernames) {
 }
 
 $embed = '<div data-projectlab="1" data-preset="uml-class-library" data-mode="edit"%s></div>';
-$pages = ['projectlab classlive test' => sprintf($embed, ''), 'projectlab team test' => sprintf($embed, ' data-team="browsertest"')];
+$pages = [
+    'projectlab classlive test' => sprintf($embed, ''),
+    'projectlab team test' => sprintf($embed, ' data-team="browsertest"'),
+];
 foreach ($pages as $name => $html) {
     $page = $DB->get_record('page', ['course' => $course->id, 'name' => $name]);
     if ($page) {

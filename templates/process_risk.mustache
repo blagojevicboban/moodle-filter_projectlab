@@ -23,7 +23,7 @@
     @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
 
     Example context (json):
-    {"view": false, "practice": true, "money": true, "askscore": true, "asklevel": true, "askemv": true, "rows": [{"index": 0, "number": 1, "name": "Delay", "p": 3, "i": 4, "prob": 30, "cost": 20000, "score": 12, "level": "medium", "levelname": "Medium", "emv": 6000, "given_score": "", "given_emv": "", "options": [{"value": "low", "label": "Low", "selected": false}]}], "grid": [{"impact": 5, "cells": [{"level": "medium", "risks": "1"}]}], "columns": [1, 2, 3, 4, 5], "asked": [], "total": "18500", "top": "2. Delay"}
+    {"view": false, "practice": true, "money": true, "askscore": true, "asklevel": true, "askemv": true, "rows": [{"index": 0, "number": 1, "name": "Delay", "p": 3, "i": 4, "prob": 30, "cost": 20000, "score": 12, "level": "medium", "levelname": "Medium", "emv": 6000, "givenscore": "", "givenemv": "", "options": [{"value": "low", "label": "Low", "selected": false}]}], "grid": [{"impact": 5, "cells": [{"level": "medium", "risks": "1"}]}], "columns": [1, 2, 3, 4, 5], "asked": [], "total": "18500", "top": "2. Delay"}
 }}
 <div class="filter-projectlab-risk">
     <div class="table-responsive">
@@ -63,7 +63,7 @@
                     {{^view}}
                     {{#askscore}}
                     <td><input type="text" class="form-control form-control-sm" inputmode="numeric" autocomplete="off"
-                        aria-label="{{#str}}risk_score, filter_projectlab{{/str}} {{number}}" value="{{given_score}}"
+                        aria-label="{{#str}}risk_score, filter_projectlab{{/str}} {{number}}" value="{{givenscore}}"
                         data-field="ans" data-id="score" data-index="{{index}}" data-key="score-{{index}}"></td>
                     {{/askscore}}
                     {{#asklevel}}
@@ -81,7 +81,7 @@
                     {{#askemv}}
                     {{#money}}
                     <td><input type="text" class="form-control form-control-sm" inputmode="numeric" autocomplete="off"
-                        aria-label="{{#str}}risk_emv, filter_projectlab{{/str}} {{number}}" value="{{given_emv}}"
+                        aria-label="{{#str}}risk_emv, filter_projectlab{{/str}} {{number}}" value="{{givenemv}}"
                         data-field="ans" data-id="emv" data-index="{{index}}" data-key="emv-{{index}}"></td>
                     {{/money}}
                     {{/askemv}}

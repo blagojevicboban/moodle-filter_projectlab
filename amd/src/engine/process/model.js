@@ -356,6 +356,14 @@ const checkStakeholders = (model, errors) => {
     }
 };
 
+const validChangeAnswer = (answer, count) => {
+    const money = LIMITS.answer;
+    const numbers = ['newdays', 'newcost', 'dayspct', 'costpct'].every((key) => isOptionalInt(answer[key], -money, money));
+    return isObject(answer) && Object.keys(answer).every((key) => CHANGE_KEYS.includes(key)) && numbers &&
+        (answer.route === undefined || isList(answer.route, count, (v) => v === null || ROUTES.includes(v))) &&
+        isOptionalInt(answer.boards, 0, LIMITS.requests);
+};
+
 const checkChange = (model, errors) => {
     const base = model.base;
     if (!(isObject(base) && isInt(base.days, 1, LIMITS.deadline) && isInt(base.cost, 0, LIMITS.money))) {
@@ -374,14 +382,8 @@ const checkChange = (model, errors) => {
             !(isList(model.ask, CHANGE_KEYS.length, (k) => CHANGE_KEYS.includes(k)) && unique(model.ask))) {
         errors.add('ask');
     }
-    const answer = model.answer;
     const count = Array.isArray(model.requests) ? model.requests.length : 0;
-    const money = LIMITS.answer;
-    if (answer !== undefined && !(isObject(answer) && Object.keys(answer).every((key) => CHANGE_KEYS.includes(key)) &&
-            isOptionalInt(answer.newdays, -money, money) && isOptionalInt(answer.newcost, -money, money) &&
-            isOptionalInt(answer.dayspct, -money, money) && isOptionalInt(answer.costpct, -money, money) &&
-            (answer.route === undefined || isList(answer.route, count, (v) => v === null || ROUTES.includes(v))) &&
-            isOptionalInt(answer.boards, 0, LIMITS.requests))) {
+    if (model.answer !== undefined && !validChangeAnswer(model.answer, count)) {
         errors.add('answer');
     }
 };

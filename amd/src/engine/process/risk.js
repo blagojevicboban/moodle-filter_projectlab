@@ -31,7 +31,12 @@ import {schedule} from '../plan/cpm';
  * @param {number} score probability times impact, 1 .. 25
  * @returns {string} low up to 4, medium up to 12, high above
  */
-export const levelOf = (score) => (score <= 4 ? 'low' : (score <= 12 ? 'medium' : 'high'));
+export const levelOf = (score) => {
+    if (score <= 4) {
+        return 'low';
+    }
+    return score <= 12 ? 'medium' : 'high';
+};
 
 /**
  * The numbers of a risk register.

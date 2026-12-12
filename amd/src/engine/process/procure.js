@@ -33,6 +33,12 @@ import {divCeil, sum} from '../fixed';
  *      null when the lines do not meet at a quantity of zero or more
  */
 export const makeBuy = (model) => {
+    const cheaper = (a, b) => {
+        if (a === b) {
+            return 'equal';
+        }
+        return a < b ? 'make' : 'buy';
+    };
     const make = model.make.fixed + model.make.unit * model.quantity;
     const buy = model.buy.fixed + model.buy.unit * model.quantity;
     let num = model.make.fixed - model.buy.fixed;
@@ -41,7 +47,7 @@ export const makeBuy = (model) => {
         num = -num;
         den = -den;
     }
-    return {make, buy, best: make < buy ? 'make' : (buy < make ? 'buy' : 'equal'),
+    return {make, buy, best: cheaper(make, buy),
         breakeven: den === 0 || num < 0 ? null : divCeil(num, den)};
 };
 

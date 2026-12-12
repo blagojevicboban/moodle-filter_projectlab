@@ -298,7 +298,7 @@ class ProcessEditor {
         const rows = model.risks.map((r, index) => ({index, number: index + 1, name: r.name, p: r.p, i: r.i, prob: r.prob ?? '',
             cost: r.cost ?? '', score: result.rows[index].score, level: result.rows[index].level,
             levelname: this.names[`risk_word_${result.rows[index].level}`], emv: result.rows[index].emv ?? '',
-            given_score: given.score?.[index] ?? '', given_emv: given.emv?.[index] ?? '',
+            givenscore: given.score?.[index] ?? '', givenemv: given.emv?.[index] ?? '',
             options: LEVELS.map((value) => ({value, label: this.names[`risk_word_${value}`],
                 selected: given.level?.[index] === value}))}));
         const cells = matrix(model);
@@ -524,8 +524,7 @@ class ProcessEditor {
             this.plan = this.plan.filter((other) => other !== id);
             this.planChanged();
         } else if (action === 'check') {
-            this.result = this.kind in FAMILY ? gradeRisk(this.model, this.state)
-                : (this.kind === 'evm' ? gradeEvm(this.model, this.state) : gradeCards(this.model, this.state));
+            this.result = this.grade();
         } else if (action === 'runsprint') {
             this.plans.push(this.plan.slice());
             // The goal belongs to the first sprint.
@@ -571,8 +570,12 @@ class ProcessEditor {
     // What a student typed for an asked value; a text that is not a number takes the value away.
     setAnswer(key, text) {
         const word = key in EVM_WORDS;
-        const value = word ? (EVM_WORDS[key].includes(text) ? text : null)
-            : parseFixed(text, RATIOS.includes(key) ? 3 : 0);
+        let value;
+        if (word) {
+            value = EVM_WORDS[key].includes(text) ? text : null;
+        } else {
+            value = parseFixed(text, RATIOS.includes(key) ? 3 : 0);
+        }
         const answer = {...this.state.answer};
         if (value === null || (!word && Math.abs(value) > LIMITS.answer)) {
             delete answer[key];
@@ -585,6 +588,30 @@ class ProcessEditor {
     }
 
 
+    // Mark the work of the student with the rule of the kind of exercise.
+    grade() {
+        if (this.kind in FAMILY) {
+            return gradeRisk(this.model, this.state);
+        }
+        return this.kind === 'evm' ? gradeEvm(this.model, this.state) : gradeCards(this.model, this.state);
+    }
+
+    // The most rows a list of the exercise can have, for the answer that names one of them.
+    listLimit(key) {
+        if (key === 'best') {
+            return LIMITS.vendors;
+        }
+        return this.kind === 'stakeholders' ? LIMITS.people : LIMITS.risks;
+    }
+
+    // The answers that can be negative.
+    signedKeys() {
+        if (this.kind === 'risk') {
+            return ['emv', 'total'];
+        }
+        return this.kind === 'change' ? CHANGE_SIGNED : [];
+    }
+
     // The range of a number a student can give for a value of risk or procurement.
     rangeOf(key) {
         const money = LIMITS.answer;
@@ -592,7 +619,7 @@ class ProcessEditor {
             return [0, 25];
         }
         if (key === 'top' || (key === 'best' && this.kind === 'vendors')) {
-            return [1, key === 'best' ? LIMITS.vendors : (this.kind === 'stakeholders' ? LIMITS.people : LIMITS.risks)];
+            return [1, this.listLimit(key)];
         }
         if (key === 'closely') {
             return [0, LIMITS.people];
@@ -600,7 +627,7 @@ class ProcessEditor {
         if (key === 'boards') {
             return [0, LIMITS.requests];
         }
-        const signed = this.kind === 'risk' ? ['emv', 'total'] : (this.kind === 'change' ? CHANGE_SIGNED : []);
+        const signed = this.signedKeys();
         return signed.includes(key) ? [-money, money] : [0, money];
     }
 

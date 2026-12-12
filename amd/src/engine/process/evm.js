@@ -55,7 +55,12 @@ export const compute = (model) => {
     } else {
         eac = ev > 0 ? mulDivRound(bac, ac, ev) : null;
     }
-    const sign = (value, less, more) => (value < 0 ? less : (value > 0 ? more : 'on'));
+    const sign = (value, less, more) => {
+        if (value === 0) {
+            return 'on';
+        }
+        return value < 0 ? less : more;
+    };
     return {
         bac, pv, ev, ac, cv, sv,
         cpi: ac > 0 ? ratio(ev, ac) : null,
