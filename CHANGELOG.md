@@ -2,6 +2,7 @@
 
 ## 0.9.0 (in progress)
 
+- Team project in the browser: an embed with `data-team="key"` and `data-mode="edit"` is worked on by the group together (UML, WBS and schedule); group and role choice, members, saving, news every 5 seconds, a message when a teammate saved first; the teacher gets a table of all groups and the history of each. Exercises of the process family are not yet supported.
 - Team project, server side: one shared project per exercise and group (`filter_projectlab_team`), the last 50 changes with the author and role (`filter_projectlab_teamlog`) and the role each member took, leader, analyst or tester (`filter_projectlab_teamrole`).
 - Web services `filter_projectlab_team_get`, `_save`, `_set_role`, `_overview` and `_history`. A save names the revision it started from; if somebody saved first nothing is written and the newer project is returned, so no change is lost silently.
 - Capabilities `filter/projectlab:teamwork` (students, own group only) and `filter/projectlab:viewteams` (teachers, all groups or their own groups in separate-groups courses).

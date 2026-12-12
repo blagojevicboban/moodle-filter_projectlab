@@ -67,6 +67,7 @@
 - Pitanja `risk` (stakeholderi, promena) i `doc_lint` (obrazac) nisu isprobana u ručno pokrenutom kvizu (samo u pregledu iz banke).
 
 ## Faza H (timski rad), ostalo
-- Urađeno 2026-12-12: tabele, web servisi, dozvole, privacy, PHPUnit (6 testova). Nema još: korisnički deo u pregledaču (`data-team="1"`, izbor uloge, osvežavanje na izmenu, poruka o sukobu), tabela pregleda grupa za nastavnika, istorija u prikazu.
+- Urađeno 2026-12-12: tabele, web servisi, dozvole, privacy, PHPUnit (6 testova); korisnički deo: `data-team="<ključ>"` uz `data-mode="edit"` (klasni i ostali UML dijagrami, WBS i raspored), izbor grupe i uloge, spisak članova, čuvanje 1,5 s posle izmene, osvežavanje na 5 s, poruka o sukobu, pregled grupa i istorija za nastavnika (`amd/src/team.js`, šabloni `team`, `team_overview`). ESLint, phpcs i 54 JS testa prolaze.
+- NIJE isprobano u pregledaču (nema kursa sa grupama u WSL Moodle-u): proveriti dva naloga u istoj grupi, sukob, pregled nastavnika, telefon. Vežbe tipa `process` (Scrum, rizik, ...) još nemaju timski rad: stanje tih editora nije model, nego odgovor.
 - Odstupanje od plana: sukob se rešava po reviziji celog projekta (odbijen upis vraća novije stanje), ne po elementu; zaključavanje elementa nije urađeno.
 - Posle toga: zadaci "nađi grešku", izveštaj o vežbi, emitovanje nastavnika, prikaz razreda, tema.

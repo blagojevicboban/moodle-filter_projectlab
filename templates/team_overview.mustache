@@ -1,0 +1,94 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template filter_projectlab/team_overview
+
+    The teacher's view of the team projects: every group with its members, roles and last change, and the history of
+    one group.
+
+    @copyright  2026 Boban Blagojević
+    @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    Context variables required for this template:
+    * teams - index, name, members (fullname, rolename, last), rev, lastchange, haswork: one row per group
+    * history - title, changes (index, rev, fullname, rolename, time): the changes of one group, when shown
+    * hashistory - the history is shown
+
+    Example context (json):
+    {
+        "teams": [{"index": 0, "name": "Team A", "members": [{"fullname": "Ana Ilic", "rolename": "Project manager", "last": true}],
+            "rev": 4, "lastchange": "12 Dec 2026, 10:15", "haswork": true}],
+        "hashistory": true,
+        "history": {"title": "Team A", "changes": [{"index": 0, "rev": 4, "fullname": "Ana Ilic", "rolename": "Project manager",
+            "time": "12 Dec 2026, 10:15"}]}
+    }
+}}
+<div class="filter-projectlab-team-overview">
+    <p>
+        <strong>{{#str}}team_overview, filter_projectlab{{/str}}</strong>
+        <button type="button" class="btn btn-secondary btn-sm ml-2" data-action="refresh">{{#str}}team_refresh, filter_projectlab{{/str}}</button>
+    </p>
+    {{^teams}}
+    <p>{{#str}}team_nogroups, filter_projectlab{{/str}}</p>
+    {{/teams}}
+    {{#teams.0}}
+    <div class="table-responsive">
+        <table class="table table-sm generaltable">
+            <caption class="sr-only">{{#str}}team_overview, filter_projectlab{{/str}}</caption>
+            <thead>
+                <tr>
+                    <th scope="col">{{#str}}team_group, filter_projectlab{{/str}}</th>
+                    <th scope="col">{{#str}}team_members, filter_projectlab{{/str}}</th>
+                    <th scope="col">{{#str}}team_revision, filter_projectlab{{/str}}</th>
+                    <th scope="col">{{#str}}team_lastchange, filter_projectlab{{/str}}</th>
+                    <th scope="col"><span class="sr-only">{{#str}}team_actions, filter_projectlab{{/str}}</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#teams}}
+                <tr>
+                    <th scope="row">{{name}}</th>
+                    <td>{{#members}}{{fullname}}{{#rolename}} ({{rolename}}){{/rolename}}{{^last}}, {{/last}}{{/members}}</td>
+                    <td>{{rev}}</td>
+                    <td>{{lastchange}}</td>
+                    <td>
+                        {{#haswork}}
+                        <button type="button" class="btn btn-secondary btn-sm" data-action="open" data-index="{{index}}">{{#str}}team_open, filter_projectlab{{/str}}</button>
+                        <button type="button" class="btn btn-secondary btn-sm" data-action="history" data-index="{{index}}">{{#str}}team_history, filter_projectlab{{/str}}</button>
+                        {{/haswork}}
+                        {{^haswork}}{{#str}}team_nowork, filter_projectlab{{/str}}{{/haswork}}
+                    </td>
+                </tr>
+                {{/teams}}
+            </tbody>
+        </table>
+    </div>
+    {{/teams.0}}
+    {{#hashistory}}
+    {{#history}}
+    <p><strong>{{#str}}team_history, filter_projectlab{{/str}}: {{title}}</strong></p>
+    <ol class="filter-projectlab-team-history" reversed>
+        {{#changes}}
+        <li value="{{rev}}">{{time}}, {{fullname}}{{#rolename}} ({{rolename}}){{/rolename}}
+            <button type="button" class="btn btn-link btn-sm" data-action="version" data-index="{{index}}">{{#str}}team_open, filter_projectlab{{/str}}</button>
+        </li>
+        {{/changes}}
+    </ol>
+    {{/history}}
+    {{/hashistory}}
+    <div data-region="shown"></div>
+</div>

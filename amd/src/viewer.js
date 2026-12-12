@@ -32,6 +32,7 @@ import {drawWbs, drawNetwork, drawGantt} from './ui/plan/draw';
 import {getPreset} from './presets';
 import {drawDiagram} from './ui/diagram';
 import {createEditor} from './ui/editor';
+import {mount as mountTeam} from './team';
 
 const component = 'filter_projectlab';
 
@@ -101,8 +102,9 @@ export const draw = async(host, model, label) => {
  * Show one embed.
  *
  * @param {HTMLElement} element
+ * @param {Object|null} team what the server says about the team projects of this page
  */
-const show = async(element) => {
+const show = async(element, team) => {
     element.setAttribute('data-projectlab-ready', '1');
     const {model, errors, preset} = readEmbed(element);
     const frame = document.createElement('div');
@@ -120,6 +122,15 @@ const show = async(element) => {
     if (!model) {
         frame.appendChild(paragraph(await getString('error_config', component, errors.join(', ')),
             'filter-projectlab-error'));
+    } else if (element.hasAttribute('data-team') && team && element.getAttribute('data-mode') === 'edit'
+            && !isProcess(model)) {
+        // A team project: the group works on one shared copy of the exercise.
+        const host = document.createElement('div');
+        frame.appendChild(host);
+        element.replaceChildren(frame);
+        const key = (element.getAttribute('data-team').replace(/[^A-Za-z0-9_-]/g, '_') || preset || 'team').slice(0, 64);
+        await mountTeam(host, {...team, key, model, title, createEditor, draw});
+        return;
     } else if (element.getAttribute('data-mode') === 'edit') {
         const host = document.createElement('div');
         frame.appendChild(host);
@@ -136,10 +147,12 @@ const show = async(element) => {
 
 /**
  * Show every embed of the page that is not shown yet.
+ *
+ * @param {Object|null} team contextid, groups, userid, canwork, canview for the team projects of the page
  */
-export const init = () => {
+export const init = (team = null) => {
     document.querySelectorAll('[data-projectlab]:not([data-projectlab-ready])').forEach((element) => {
-        show(element).catch(() => {
+        show(element, team).catch(() => {
             element.removeAttribute('data-projectlab-ready');
         });
     });

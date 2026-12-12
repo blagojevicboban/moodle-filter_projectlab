@@ -44,7 +44,45 @@ class text_filter extends \core_filters\text_filter {
         if (!is_string($text) || strpos($text, 'data-projectlab') === false) {
             return $text;
         }
-        $PAGE->requires->js_call_amd('filter_projectlab/viewer', 'init');
+        $PAGE->requires->js_call_amd('filter_projectlab/viewer', 'init', [$this->team_settings($text)]);
         return $text;
+    }
+
+    /**
+     * What the viewer needs for team projects: the groups of the user and what the user may do. Null when the text has
+     * no team project or the user is not logged in. It is added to the page, not to the filtered text, so it is not cached
+     * for other users.
+     *
+     * @param string $text
+     * @return array|null
+     */
+    protected function team_settings(string $text): ?array {
+        global $USER;
+        if (strpos($text, 'data-team') === false || !isloggedin() || isguestuser()) {
+            return null;
+        }
+        $coursecontext = $this->context->get_course_context(false);
+        if (!$coursecontext) {
+            return null;
+        }
+        $canwork = has_capability('filter/projectlab:teamwork', $this->context);
+        $canview = has_capability('filter/projectlab:viewteams', $this->context);
+        $groups = [];
+        if ($canwork) {
+            foreach (groups_get_all_groups($coursecontext->instanceid, $USER->id) as $group) {
+                $groups[] = ['id' => (int) $group->id, 'name' => format_string(
+                    $group->name,
+                    true,
+                    ['context' => $coursecontext]
+                )];
+            }
+        }
+        return [
+            'contextid' => (int) $this->context->id,
+            'userid' => (int) $USER->id,
+            'canwork' => $canwork,
+            'canview' => $canview,
+            'groups' => $groups,
+        ];
     }
 }

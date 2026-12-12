@@ -678,3 +678,28 @@
 .filter-projectlab-change select {
     min-width: 9rem;
 }
+
+.filter-projectlab-team-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    margin-bottom: 0.5rem;
+}
+
+.filter-projectlab-team-bar label {
+    margin: 0;
+}
+
+.filter-projectlab-team-members {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    margin: 0 0 0.5rem;
+    padding: 0;
+    list-style: none;
+}
+
+.filter-projectlab-team-overview {
+    margin-top: 1rem;
+}
