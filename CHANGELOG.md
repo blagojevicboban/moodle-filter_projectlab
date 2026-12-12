@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.9.0 (in progress)
+## 0.9.0 (not released)
 
 - Colour theme button on every exercise: light, dark and high contrast. The choice is kept in the browser under the same key as CodeLab (`codelab_theme`), so it follows the student through every lab; until a choice is made the exercise follows the colour mode of Moodle.
 - Class view and Follow the teacher for exercises with `data-mode="edit"` (UML, plans and process exercises): a student's copy is kept on the server (`filter_projectlab_work`) and so follows the student to other devices, the teacher sees the copies of the class and broadcasts the exercise live (`filter_projectlab_live`), students are offered to follow it, with Take a copy, Stop following and Restore original. Capabilities `filter/projectlab:sharework`, `:viewclasswork` and `:broadcast`; five web services; old copies are removed by a scheduled task and when a user is deleted. Not for team project exercises (they have their own shared copy).
