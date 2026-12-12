@@ -25,10 +25,10 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'filter_projectlab';
-$plugin->version   = 2026121502;
+$plugin->version   = 2026121601;
 $plugin->requires  = 2024100700; // Moodle 4.5.
 $plugin->supported = [405, 503];
 $plugin->maturity  = MATURITY_ALPHA;
-$plugin->release   = '0.8.0';
+$plugin->release   = '0.9.0-dev';
 $plugin->source    = 'https://github.com/blagojevicboban/moodle-filter_projectlab';
 $plugin->tracker   = 'https://github.com/blagojevicboban/moodle-filter_projectlab/issues';

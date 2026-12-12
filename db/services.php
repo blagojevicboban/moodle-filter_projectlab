@@ -1,0 +1,67 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+/**
+ * Web services of the ProjectLab filter: the team project.
+ *
+ * @package    filter_projectlab
+ * @copyright  2026 Boban Blagojević
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+defined('MOODLE_INTERNAL') || die();
+
+$functions = [
+    'filter_projectlab_team_get' => [
+        'classname' => \filter_projectlab\external\team::class,
+        'methodname' => 'get',
+        'description' => 'The shared project of a group, its members and their roles.',
+        'type' => 'read',
+        'ajax' => true,
+    ],
+    'filter_projectlab_team_save' => [
+        'classname' => \filter_projectlab\external\team::class,
+        'methodname' => 'save',
+        'description' => 'Save the shared project of the group; refused when somebody else saved first.',
+        'type' => 'write',
+        'ajax' => true,
+        'capabilities' => 'filter/projectlab:teamwork',
+    ],
+    'filter_projectlab_team_set_role' => [
+        'classname' => \filter_projectlab\external\team::class,
+        'methodname' => 'set_role',
+        'description' => 'Take a role in the team project of one\'s group.',
+        'type' => 'write',
+        'ajax' => true,
+        'capabilities' => 'filter/projectlab:teamwork',
+    ],
+    'filter_projectlab_team_overview' => [
+        'classname' => \filter_projectlab\external\team::class,
+        'methodname' => 'overview',
+        'description' => 'The team projects of all groups of the course for an exercise (teacher).',
+        'type' => 'read',
+        'ajax' => true,
+        'capabilities' => 'filter/projectlab:viewteams',
+    ],
+    'filter_projectlab_team_history' => [
+        'classname' => \filter_projectlab\external\team::class,
+        'methodname' => 'history',
+        'description' => 'The last changes of a team project, who made them and in which role (teacher).',
+        'type' => 'read',
+        'ajax' => true,
+        'capabilities' => 'filter/projectlab:viewteams',
+    ],
+];

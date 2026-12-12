@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.0 (in progress)
+
+- Team project, server side: one shared project per exercise and group (`filter_projectlab_team`), the last 50 changes with the author and role (`filter_projectlab_teamlog`) and the role each member took, leader, analyst or tester (`filter_projectlab_teamrole`).
+- Web services `filter_projectlab_team_get`, `_save`, `_set_role`, `_overview` and `_history`. A save names the revision it started from; if somebody saved first nothing is written and the newer project is returned, so no change is lost silently.
+- Capabilities `filter/projectlab:teamwork` (students, own group only) and `filter/projectlab:viewteams` (teachers, all groups or their own groups in separate-groups courses).
+- Privacy provider exports and deletes roles and history of a user and clears the name from the shared project, the work of the group stays.
+- No course backup of the team data: Moodle has no backup hooks for filters.
+
 ## 0.8.0 (not released)
 
 - Stakeholders: power and interest from 1 to 10, the place of each on the grid (manage closely, keep satisfied, keep informed, monitor), how many to manage closely and who has the greatest power times interest; a student places them and works out the values the teacher asks for.

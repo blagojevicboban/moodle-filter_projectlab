@@ -2,8 +2,7 @@
 
 ## Pre faze H
 
-- Proveriti da li bekap kursa može da obuhvati podatke koje čuva `filter_` plugin. Ako ne može, timski rad ide u
-  poseban `mod_` plugin (otvoreno pitanje 4 u planu).
+- Provereno 2026-12-12: Moodle nema `backup_filter_plugin`, pa podaci filtra ne ulaze u bekap kursa. ODLUKA korisnika 2026-12-12: timski rad ostaje u `filter_projectlab` sa sopstvenim tabelama (`db/install.xml`), bez `mod_` i bez qtype-a. Posledice: bez ocene u dnevniku ocena (ocenjuje se kroz qtype pojedinačno), bez bekapa stanja tima; privacy provider mora da izvozi i briše tabele; stranicu "sve grupe" za nastavnika daje filter (web servis + prikaz razreda); grupa se čita iz kursa (`groups_get_user_groups`), ključ stanja je kurs + grupa + id vežbe iz `data-` atributa; poslednja izmena po elementu pobeđuje uz istoriju i zaključavanje elementa.
 
 ## Otvoreno
 
@@ -66,3 +65,8 @@
 - Tekst odeljka u tekstualnom obliku za nastavnika gubi prazne redove i redove koji počinju sa #.
 - Obrasci su samo šabloni preseta (engleski tekst); srpske verzije dolaze uz biblioteku preseta (faza J). Plan upravljanja projektom i lista zatvaranja kao posebni obrasci nisu urađeni (`form-closure` pokriva zatvaranje).
 - Pitanja `risk` (stakeholderi, promena) i `doc_lint` (obrazac) nisu isprobana u ručno pokrenutom kvizu (samo u pregledu iz banke).
+
+## Faza H (timski rad), ostalo
+- Urađeno 2026-12-12: tabele, web servisi, dozvole, privacy, PHPUnit (6 testova). Nema još: korisnički deo u pregledaču (`data-team="1"`, izbor uloge, osvežavanje na izmenu, poruka o sukobu), tabela pregleda grupa za nastavnika, istorija u prikazu.
+- Odstupanje od plana: sukob se rešava po reviziji celog projekta (odbijen upis vraća novije stanje), ne po elementu; zaključavanje elementa nije urađeno.
+- Posle toga: zadaci "nađi grešku", izveštaj o vežbi, emitovanje nastavnika, prikaz razreda, tema.
