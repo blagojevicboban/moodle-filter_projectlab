@@ -44,4 +44,33 @@ $capabilities = [
             'manager' => CAP_ALLOW,
         ],
     ],
+    // See the copies of an exercise the students of the course changed (the class view).
+    'filter/projectlab:viewclasswork' => [
+        'riskbitmask' => RISK_PERSONAL,
+        'captype' => 'read',
+        'contextlevel' => CONTEXT_COURSE,
+        'archetypes' => [
+            'teacher' => CAP_ALLOW,
+            'editingteacher' => CAP_ALLOW,
+            'manager' => CAP_ALLOW,
+        ],
+    ],
+    // Broadcast an exercise live, so the students of the page can follow the teacher's work.
+    'filter/projectlab:broadcast' => [
+        'captype' => 'write',
+        'contextlevel' => CONTEXT_COURSE,
+        'archetypes' => [
+            'teacher' => CAP_ALLOW,
+            'editingteacher' => CAP_ALLOW,
+            'manager' => CAP_ALLOW,
+        ],
+    ],
+    // Send one's own copy of an exercise to the server, so the teacher can see it in the class view.
+    'filter/projectlab:sharework' => [
+        'captype' => 'write',
+        'contextlevel' => CONTEXT_COURSE,
+        'archetypes' => [
+            'student' => CAP_ALLOW,
+        ],
+    ],
 ];

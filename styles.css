@@ -703,3 +703,83 @@
 .filter-projectlab-team-overview {
     margin-top: 1rem;
 }
+
+/* Class view and Follow the teacher (classlive.js). */
+.filter_projectlab-live {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+    margin-bottom: 0.5rem;
+}
+
+.filter_projectlab-live-badge {
+    font-weight: 600;
+}
+
+.filter_projectlab-cls {
+    width: 96vw;
+    max-width: 80rem;
+    max-height: 92vh;
+    padding: 0.75rem;
+    border: 1px solid #888;
+    border-radius: 0.5rem;
+}
+
+.filter_projectlab-cls-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+    margin-bottom: 0.5rem;
+}
+
+.filter_projectlab-cls-body {
+    display: grid;
+    grid-template-columns: minmax(10rem, 16rem) 1fr;
+    gap: 0.75rem;
+}
+
+.filter_projectlab-cls-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    max-height: 70vh;
+    overflow: auto;
+}
+
+.filter_projectlab-cls-card {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.35rem 0.5rem;
+    text-align: left;
+    border: 1px solid #888;
+    border-radius: 0.35rem;
+    background: transparent;
+    color: inherit;
+}
+
+.filter_projectlab-cls-card.active {
+    border-color: #0f6cbf;
+    box-shadow: 0 0 0 2px #0f6cbf;
+}
+
+.filter_projectlab-cls-large {
+    min-width: 0;
+    overflow: auto;
+    max-height: 75vh;
+}
+
+.filter_projectlab-cls-note,
+.filter_projectlab-cls-empty,
+.filter_projectlab-cls-missing {
+    font-size: 0.85rem;
+    opacity: 0.8;
+}
+
+@media (max-width: 40rem) {
+    .filter_projectlab-cls-body {
+        grid-template-columns: 1fr;
+    }
+}

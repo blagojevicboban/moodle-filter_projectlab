@@ -33,9 +33,9 @@ use core_privacy\local\request\userlist;
 use core_privacy\local\request\writer;
 
 /**
- * Privacy provider: the shared project of a team, its history and the roles of the members. The shared project belongs to
- * the whole group, so deleting one member removes their roles and history entries and clears their name from the project,
- * but keeps the work of the others.
+ * Privacy provider: the copies for the class view and the live broadcasts, the shared project of a team, its history
+ * and the roles of the members. The shared project belongs to the whole group, so deleting one member removes their
+ * roles and history entries and clears their name from the project, but keeps the work of the others.
  *
  * @package    filter_projectlab
  * @copyright  2026 Boban Blagojević
@@ -71,6 +71,18 @@ class provider implements
             'userid' => 'privacy:metadata:teamrole:userid',
             'role' => 'privacy:metadata:teamrole:role',
         ], 'privacy:metadata:teamrole');
+        $collection->add_database_table('filter_projectlab_work', [
+            'contextid' => 'privacy:metadata:work:contextid',
+            'userid' => 'privacy:metadata:work:userid',
+            'state' => 'privacy:metadata:work:state',
+            'timemodified' => 'privacy:metadata:work:timemodified',
+        ], 'privacy:metadata:work');
+        $collection->add_database_table('filter_projectlab_live', [
+            'contextid' => 'privacy:metadata:live:contextid',
+            'userid' => 'privacy:metadata:live:userid',
+            'state' => 'privacy:metadata:live:state',
+            'timemodified' => 'privacy:metadata:live:timemodified',
+        ], 'privacy:metadata:live');
         return $collection;
     }
 
@@ -95,6 +107,12 @@ class provider implements
             'SELECT contextid FROM {filter_projectlab_teamrole} WHERE userid = :userid',
             ['userid' => $userid]
         );
+        foreach (['work', 'live'] as $table) {
+            $contextlist->add_from_sql(
+                "SELECT DISTINCT contextid FROM {filter_projectlab_{$table}} WHERE userid = :userid",
+                ['userid' => $userid]
+            );
+        }
         return $contextlist;
     }
 
@@ -113,6 +131,13 @@ class provider implements
             $params
         );
         $userlist->add_from_sql('userid', 'SELECT userid FROM {filter_projectlab_teamrole} WHERE contextid = :contextid', $params);
+        foreach (['work', 'live'] as $table) {
+            $userlist->add_from_sql(
+                'userid',
+                "SELECT userid FROM {filter_projectlab_{$table}} WHERE contextid = :contextid",
+                $params
+            );
+        }
     }
 
     /**
@@ -131,11 +156,12 @@ class provider implements
                 ['contextid' => $context->id, 'userid' => $userid]
             );
             $roles = $DB->get_records('filter_projectlab_teamrole', ['contextid' => $context->id, 'userid' => $userid]);
+            self::export_copies($context, $userid);
             if (!$changes && !$roles) {
                 continue;
             }
             writer::with_context($context)->export_data(
-                [get_string('privacy:path', 'filter_projectlab')],
+                [get_string('privacy:pathteam', 'filter_projectlab')],
                 (object) [
                     'roles' => array_map(
                         fn($r) => (object) ['exercise' => $r->workkey, 'groupid' => $r->groupid, 'role' => $r->role],
@@ -155,6 +181,39 @@ class provider implements
     }
 
     /**
+     * Export the copies of exercises of the class view and the live broadcasts of a user.
+     *
+     * @param \context $context
+     * @param int $userid
+     */
+    protected static function export_copies(\context $context, int $userid): void {
+        global $DB;
+        $where = ['contextid' => $context->id, 'userid' => $userid];
+        $records = $DB->get_records('filter_projectlab_work', $where, 'timemodified ASC');
+        if ($records) {
+            writer::with_context($context)->export_data(
+                [get_string('privacy:path', 'filter_projectlab')],
+                (object) ['copies' => array_map(fn($r) => (object) [
+                    'exercise' => $r->workkey,
+                    'state' => $r->state,
+                    'timemodified' => transform::datetime($r->timemodified),
+                ], array_values($records))]
+            );
+        }
+        $records = $DB->get_records('filter_projectlab_live', $where);
+        if ($records) {
+            writer::with_context($context)->export_data(
+                [get_string('privacy:pathlive', 'filter_projectlab')],
+                (object) ['broadcasts' => array_map(fn($r) => (object) [
+                    'exercise' => $r->workkey,
+                    'state' => $r->state,
+                    'timemodified' => transform::datetime($r->timemodified),
+                ], array_values($records))]
+            );
+        }
+    }
+
+    /**
      * Delete the data of a context.
      *
      * @param \context $context
@@ -168,6 +227,8 @@ class provider implements
         }
         $DB->delete_records('filter_projectlab_team', ['contextid' => $context->id]);
         $DB->delete_records('filter_projectlab_teamrole', ['contextid' => $context->id]);
+        $DB->delete_records('filter_projectlab_work', ['contextid' => $context->id]);
+        $DB->delete_records('filter_projectlab_live', ['contextid' => $context->id]);
     }
 
     /**
@@ -205,6 +266,8 @@ class provider implements
         [$insql, $params] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED);
         $params['contextid'] = $contextid;
         $DB->delete_records_select('filter_projectlab_teamrole', "contextid = :contextid AND userid {$insql}", $params);
+        $DB->delete_records_select('filter_projectlab_work', "contextid = :contextid AND userid {$insql}", $params);
+        $DB->delete_records_select('filter_projectlab_live', "contextid = :contextid AND userid {$insql}", $params);
         $DB->execute(
             "DELETE FROM {filter_projectlab_teamlog}
               WHERE userid {$insql} AND teamid IN (SELECT id FROM {filter_projectlab_team} WHERE contextid = :contextid)",

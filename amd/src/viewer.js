@@ -33,6 +33,7 @@ import {getPreset} from './presets';
 import {drawDiagram} from './ui/diagram';
 import {createEditor} from './ui/editor';
 import {mount as mountTeam} from './team';
+import {attach} from './classlive';
 
 const component = 'filter_projectlab';
 
@@ -99,12 +100,62 @@ export const draw = async(host, model, label) => {
 };
 
 /**
+ * An editor in an element that the class view and follow the teacher can read and replace: the editors have no way to
+ * load another work, so the editor is made again in a fresh element (as the team project does).
+ *
+ * @param {HTMLElement} frame the workspace; the editor is its last child
+ * @param {Object} model the exercise
+ * @param {string} title accessible name
+ * @returns {Promise<Object>} the adapter of filter_projectlab/classlive
+ */
+const mountEditable = async(frame, model, title) => {
+    const listeners = [];
+    let current = '';
+    let holder = null;
+    const build = async(start, state = null) => {
+        const host = document.createElement('div');
+        if (holder) {
+            holder.replaceWith(host);
+        } else {
+            frame.appendChild(host);
+        }
+        holder = host;
+        const editor = await createEditor(host, {model: start, label: title, onChange: (json) => {
+            current = json;
+            listeners.forEach((callback) => callback());
+        }});
+        if (state && isProcess(start)) {
+            // The progress of a process exercise is not the exercise: put it back.
+            editor.state = state;
+            await editor.render();
+        }
+        current = isProcess(start) ? JSON.stringify(editor.state) : JSON.stringify(editor.getModel());
+        return editor;
+    };
+    await build(model);
+    const original = current;
+    return {
+        root: frame,
+        editable: true,
+        original,
+        getState: () => current,
+        setState: (json) => {
+            const data = JSON.parse(json);
+            return isProcess(model) ? build(model, data) : build(data);
+        },
+        onChange: (callback) => listeners.push(callback),
+        mount: (element, json) => draw(element, JSON.parse(json), title),
+    };
+};
+
+/**
  * Show one embed.
  *
  * @param {HTMLElement} element
  * @param {Object|null} team what the server says about the team projects of this page
+ * @param {Object|null} work the class view and follow the teacher: contextid, share, view, broadcast, follow
  */
-const show = async(element, team) => {
+const show = async(element, team, work) => {
     element.setAttribute('data-projectlab-ready', '1');
     const {model, errors, preset} = readEmbed(element);
     const frame = document.createElement('div');
@@ -132,10 +183,11 @@ const show = async(element, team) => {
         await mountTeam(host, {...team, key, model, title, createEditor, draw});
         return;
     } else if (element.getAttribute('data-mode') === 'edit') {
-        const host = document.createElement('div');
-        frame.appendChild(host);
         element.replaceChildren(frame);
-        await createEditor(host, {model, label: title});
+        const adapter = await mountEditable(frame, model, title);
+        if (work && work.contextid) {
+            await attach({adapter, work});
+        }
         return;
     } else {
         const host = document.createElement('div');
@@ -149,10 +201,11 @@ const show = async(element, team) => {
  * Show every embed of the page that is not shown yet.
  *
  * @param {Object|null} team contextid, groups, userid, canwork, canview for the team projects of the page
+ * @param {Object|null} work contextid, share, view, broadcast, follow for the class view and follow the teacher
  */
-export const init = (team = null) => {
+export const init = (team = null, work = null) => {
     document.querySelectorAll('[data-projectlab]:not([data-projectlab-ready])').forEach((element) => {
-        show(element, team).catch(() => {
+        show(element, team, work).catch(() => {
             element.removeAttribute('data-projectlab-ready');
         });
     });
