@@ -68,6 +68,6 @@
 
 ## Faza H (timski rad), ostalo
 - Urađeno 2026-12-12: tabele, web servisi, dozvole, privacy, PHPUnit (6 testova); korisnički deo: `data-team="<ključ>"` uz `data-mode="edit"` (klasni i ostali UML dijagrami, WBS i raspored), izbor grupe i uloge, spisak članova, čuvanje 1,5 s posle izmene, osvežavanje na 5 s, poruka o sukobu, pregled grupa i istorija za nastavnika (`amd/src/team.js`, šabloni `team`, `team_overview`). ESLint, phpcs i 54 JS testa prolaze.
-- NIJE isprobano u pregledaču (nema kursa sa grupama u WSL Moodle-u): proveriti dva naloga u istoj grupi, sukob, pregled nastavnika, telefon. Vežbe tipa `process` (Scrum, rizik, ...) još nemaju timski rad: stanje tih editora nije model, nego odgovor.
+- Isprobano u pregledaču 2026-12-13 (kurs PLTEST, `devtools/mkbrowsertest.php`, `devtools/cdp-team.mjs`, 13 provera): dva naloga u istoj grupi, sukob, pregled i istorija nastavnika, tema. Telefon nije proveren. Vežbe tipa `process` (Scrum, rizik, ...) još nemaju timski rad: stanje tih editora nije model, nego odgovor.
 - Odstupanje od plana: sukob se rešava po reviziji celog projekta (odbijen upis vraća novije stanje), ne po elementu; zaključavanje elementa nije urađeno.
 - Posle toga: zadaci "nađi grešku", izveštaj o vežbi, emitovanje nastavnika, prikaz razreda, tema.
