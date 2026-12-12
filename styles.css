@@ -6,7 +6,11 @@
 }
 
 .filter-projectlab-title {
+    align-items: center;
+    display: flex;
     font-weight: 600;
+    gap: 0.5rem;
+    justify-content: space-between;
     margin-bottom: 0.5rem;
 }
 
@@ -782,4 +786,15 @@
     .filter_projectlab-cls-body {
         grid-template-columns: 1fr;
     }
+}
+
+/* Colour themes (filter_projectlab/theme): dark and high contrast turn the colours of the workspace round. */
+.filter-projectlab-workspace[data-labtheme="vs-dark"] {
+    background-color: #fff;
+    filter: invert(0.92) hue-rotate(180deg);
+}
+
+.filter-projectlab-workspace[data-labtheme="hc-black"] {
+    background-color: #fff;
+    filter: invert(1) hue-rotate(180deg) contrast(1.5);
 }

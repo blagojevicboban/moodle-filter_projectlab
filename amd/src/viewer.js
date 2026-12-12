@@ -34,6 +34,7 @@ import {drawDiagram} from './ui/diagram';
 import {createEditor} from './ui/editor';
 import {mount as mountTeam} from './team';
 import {attach} from './classlive';
+import {themeButton} from './theme';
 
 const component = 'filter_projectlab';
 
@@ -168,7 +169,11 @@ const show = async(element, team, work) => {
     if (!title) {
         title = await getString(preset ? `preset_${preset.replace(/-/g, '_')}` : 'pluginname', component);
     }
-    heading.textContent = title;
+    const name = document.createElement('span');
+    name.textContent = title;
+    const words = await getStrings(['toggletheme', 'theme_light', 'theme_dark', 'theme_contrast'].map((key) => ({key, component})));
+    heading.append(name, themeButton({root: frame, label: words[0], className: 'btn btn-outline-secondary btn-sm',
+        names: {'vs': words[1], 'vs-dark': words[2], 'hc-black': words[3]}}));
 
     if (!model) {
         frame.appendChild(paragraph(await getString('error_config', component, errors.join(', ')),
