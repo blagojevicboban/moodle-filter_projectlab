@@ -30,6 +30,7 @@ import {isPlan, isProcess, parseAny} from './engine/parse';
 import {createProcessEditor} from './ui/process/editor';
 import {drawWbs, drawNetwork, drawGantt} from './ui/plan/draw';
 import {getPreset} from './presets';
+import {serbian, translatePreset} from './presets_sr';
 import {drawDiagram} from './ui/diagram';
 import {createEditor} from './ui/editor';
 import {mount as mountTeam} from './team';
@@ -51,7 +52,11 @@ const readEmbed = (element) => {
     }
     const preset = element.getAttribute('data-preset') || '';
     const model = getPreset(preset);
-    return model ? {model, errors: [], preset} : {model: null, errors: ['preset'], preset: null};
+    if (!model) {
+        return {model: null, errors: ['preset'], preset: null};
+    }
+    const script = serbian(document.documentElement.lang);
+    return {model: script ? translatePreset(model, script === 'cyrillic') : model, errors: [], preset};
 };
 
 const paragraph = (text, className) => {

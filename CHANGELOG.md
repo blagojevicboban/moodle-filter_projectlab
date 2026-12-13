@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0
+
+- First stable release. The maturity is `MATURITY_STABLE`; the formats `projectlab-uml-v1`, `projectlab-plan-v1`, `projectlab-cards-v1`, `projectlab-scrum-v1`, `projectlab-doc-v1`, `projectlab-evm-v1`, `projectlab-quality-v1`, `projectlab-risk-v1`, `projectlab-procure-v1` and `projectlab-govern-v1` are frozen: a later version reads every diagram saved by this one.
+- The 52 ready exercises are shown in Serbian (Latin or Cyrillic) on a page whose language is Serbian and in English elsewhere (`amd/src/presets_sr.js`). A class diagram keeps its English identifiers. A unit test fails when a text of a preset has no Serbian form, and the Serbian user story must pass the story checks.
+- `docs/TEACHER-GUIDE.md`: which exercise and which check cover which topic of the two subjects, what is done in a real tool, how a task is graded, teams and class.
+- Demo courses in English and Serbian (one page per exercise and a quiz of 13 questions graded on the server) are on demo.codelabedu.com.
+
 ## 0.9.0 (not released)
 
 - Colour theme button on every exercise: light, dark and high contrast. The choice is kept in the browser under the same key as CodeLab (`codelab_theme`), so it follows the student through every lab; until a choice is made the exercise follows the colour mode of Moodle.

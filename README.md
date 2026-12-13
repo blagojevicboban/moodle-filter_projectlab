@@ -2,11 +2,15 @@
 
 UML diagrams and software project management for secondary vocational schools. ProjectLab is a family of three plugins: `filter_projectlab` (diagrams and calculations in the browser), `tiny_projectlab` (a TinyMCE button) and `qtype_projectlab` (quiz questions graded on the server).
 
-**Status: 0.9.0 alpha (phase H).** UML diagrams (class, use case, sequence, activity, component, deployment) with an editor, comparison with a correct diagram and code skeletons; project plans: work breakdown structure, critical path, network diagram, Gantt chart, resource load, three-point estimates and crashing; the development process: cards on life cycle models, roles and quality, a Scrum sprint simulation, a Kanban board and user stories; costs and quality: earned value with the S-curve, indices and forecasts, a Pareto chart and a control chart; risks and procurement: a risk register with the matrix and expected values, a Monte Carlo simulation of a schedule, make or buy and a weighted matrix of vendors; project documents: stakeholders on the power and interest grid, change requests with who decides, and forms of sections (charter, minutes, closing report, specification, test plan). Team work: a group works on one shared project with roles, the teacher sees all groups and their history; the class view and Follow the teacher; a colour theme button; find-the-errors exercises (with the question type).
+**Status: 1.0.0 stable.** UML diagrams (class, use case, sequence, activity, component, deployment) with an editor, comparison with a correct diagram and code skeletons; project plans: work breakdown structure, critical path, network diagram, Gantt chart, resource load, three-point estimates and crashing; the development process: cards on life cycle models, roles and quality, a Scrum sprint simulation, a Kanban board and user stories; costs and quality: earned value with the S-curve, indices and forecasts, a Pareto chart and a control chart; risks and procurement: a risk register with the matrix and expected values, a Monte Carlo simulation of a schedule, make or buy and a weighted matrix of vendors; project documents: stakeholders on the power and interest grid, change requests with who decides, and forms of sections (charter, minutes, closing report, specification, test plan). Team work: a group works on one shared project with roles, the teacher sees all groups and their history; the class view and Follow the teacher; a colour theme button; find-the-errors exercises (with the question type).
 
 - `amd/src/engine/`: integer and fixed-point arithmetic, seeded random numbers, the formats of diagrams and plans, the critical path and the marking.
 - `amd/src/ui/`: the drawing and the editor. Choose a type and tap where it goes, tap two elements to join them, drag, pinch to zoom; undo and redo; everything also from the keyboard. A diagram can be saved as JSON, SVG or PNG and a JSON fragment added to another one.
 - `docs/SEMANTICS.md`: the rules both the browser and the server follow.
+
+## Language
+
+The ready exercises are shown in Serbian, Latin or Cyrillic, when the language of the page is Serbian, and in English otherwise. `data-config` and the questions you write are shown as typed. See `docs/TEACHER-GUIDE.md` for the topics each exercise covers.
 
 ## Embedding
 
