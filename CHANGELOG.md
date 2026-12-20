@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1 - 2026-12-20
+
+- Faster pages on the whole site: the internal modules are no longer part of the JavaScript that Moodle loads on every page (first.js). They are loaded only on pages that use the plugin.
+
 ## 1.0.0
 
 - First stable release. The maturity is `MATURITY_STABLE`; the formats `projectlab-uml-v1`, `projectlab-plan-v1`, `projectlab-cards-v1`, `projectlab-scrum-v1`, `projectlab-doc-v1`, `projectlab-evm-v1`, `projectlab-quality-v1`, `projectlab-risk-v1`, `projectlab-procure-v1` and `projectlab-govern-v1` are frozen: a later version reads every diagram saved by this one.

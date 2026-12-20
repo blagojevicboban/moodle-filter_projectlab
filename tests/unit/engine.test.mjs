@@ -29,7 +29,7 @@ import {createPrng} from '../../amd/src/engine/prng.js';
 import {validate} from '../../amd/src/engine/uml/model.js';
 import {PRESETS, getPreset} from '../../amd/src/presets.js';
 import {isPlan, isProcess, parseAny} from '../../amd/src/engine/parse.js';
-import {layout, edgePoint} from '../../amd/src/ui/layout.js';
+import {layout, edgePoint} from '../../amd/src/ui/layout-lazy.js';
 import {fixedVectors, prngVectors, umlVectors} from '../fixtures/make-vectors.mjs';
 import {canonVectors} from '../fixtures/canon-cases.mjs';
 

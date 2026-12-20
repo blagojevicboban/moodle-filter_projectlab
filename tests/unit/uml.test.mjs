@@ -24,10 +24,10 @@ import assert from 'node:assert/strict';
 import {canonName, parseMember, compare, gradeMatch, gradeErrors} from '../../amd/src/engine/uml/canon.js';
 import {validate} from '../../amd/src/engine/uml/model.js';
 import {PRESETS} from '../../amd/src/presets.js';
-import * as ops from '../../amd/src/ui/ops.js';
-import {layout} from '../../amd/src/ui/layout.js';
-import {History} from '../../amd/src/ui/history.js';
-import {generate} from '../../amd/src/engine/uml/codegen.js';
+import * as ops from '../../amd/src/ui/ops-lazy.js';
+import {layout} from '../../amd/src/ui/layout-lazy.js';
+import {History} from '../../amd/src/ui/history-lazy.js';
+import {generate} from '../../amd/src/engine/uml/codegen-lazy.js';
 
 const copy = (value) => JSON.parse(JSON.stringify(value));
 const library = PRESETS['uml-class-library'];

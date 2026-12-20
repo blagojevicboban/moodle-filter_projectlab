@@ -23,7 +23,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {PRESETS} from '../../amd/src/presets.js';
 import {lint} from '../../amd/src/engine/process/lint.js';
-import {SR, translatePreset, toCyrillic, serbian} from '../../amd/src/presets_sr.js';
+import {SR, translatePreset, toCyrillic, serbian} from '../../amd/src/presets_sr-lazy.js';
 
 const KEEP = new Set(['id', 'from', 'to', 'parent', 'schema', 'kind', 'type', 'fragment', 'after', 'ask', 'method',
     'terms', 'who']);

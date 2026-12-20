@@ -27,15 +27,15 @@
 import {getString, getStrings} from 'core/str';
 import {TYPES} from './engine/uml/model';
 import {isPlan, isProcess, parseAny} from './engine/parse';
-import {createProcessEditor} from './ui/process/editor';
-import {drawWbs, drawNetwork, drawGantt} from './ui/plan/draw';
+import {createProcessEditor} from './ui/process/editor-lazy';
+import {drawWbs, drawNetwork, drawGantt} from './ui/plan/draw-lazy';
 import {getPreset} from './presets';
-import {serbian, translatePreset} from './presets_sr';
-import {drawDiagram} from './ui/diagram';
+import {serbian, translatePreset} from './presets_sr-lazy';
+import {drawDiagram} from './ui/diagram-lazy';
 import {createEditor} from './ui/editor';
-import {mount as mountTeam} from './team';
-import {attach} from './classlive';
-import {themeButton} from './theme';
+import {mount as mountTeam} from './team-lazy';
+import {attach} from './classlive-lazy';
+import {themeButton} from './theme-lazy';
 
 const component = 'filter_projectlab';
 
