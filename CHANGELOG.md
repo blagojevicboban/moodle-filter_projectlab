@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.2 - 2026-12-28
+
+- Fixed: Class view always said that the copies could not be loaded. The server now also returns the students who have not started.
+- Fixed: in a course with separate groups the teacher gets the newest copies of their own groups, also when other groups have many copies.
+
 ## 1.0.1 - 2026-12-20
 
 - Faster pages on the whole site: the internal modules are no longer part of the JavaScript that Moodle loads on every page (first.js). They are loaded only on pages that use the plugin.
