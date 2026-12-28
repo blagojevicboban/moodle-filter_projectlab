@@ -1,12 +1,32 @@
-// Browser smoke test over the Chrome DevTools Protocol, without dependencies (Node 22+).
-// Opens the test page of projectlabtest.php, draws in its editor with the mouse, opens the TinyMCE dialog, answers and
-// edits the sample question and repeats the editor on a phone with touch, with a screenshot of each.
-// Usage: MOODLE_USER=admin MOODLE_PASS=... node cdp-projectlab.mjs <page> <preview> <edit form> <output folder>
-//     [<wbs preview> <cpm preview> <schedule preview> <schedule edit form>
-//     [<cards preview> <sprint preview> <story preview> <sprint edit form> <earned value preview> <risk preview>
-//     <stakeholders preview> <form preview>]]
-// The URLs are the lines projectlabtest.php prints; with the further four each, plans and processes are tried too.
-// BROWSER names the Chrome or Edge executable (default: Edge on Windows).
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+/**
+ * Browser smoke test over the Chrome DevTools Protocol, without dependencies (Node 22+).
+ * Opens the test page of projectlabtest.php, draws in its editor with the mouse, opens the TinyMCE dialog, answers and
+ * edits the sample question and repeats the editor on a phone with touch, with a screenshot of each.
+ * Usage: MOODLE_USER=admin MOODLE_PASS=... node cdp-projectlab.mjs <page> <preview> <edit form> <output folder>
+ *     [<wbs preview> <cpm preview> <schedule preview> <schedule edit form>
+ *     [<cards preview> <sprint preview> <story preview> <sprint edit form> <earned value preview> <risk preview>
+ *     <stakeholders preview> <form preview>]]
+ * The URLs are the lines projectlabtest.php prints; with the further four each, plans and processes are tried too.
+ * BROWSER names the Chrome or Edge executable (default: Edge on Windows).
+ *
+ * @copyright  2026 Boban Blagojević
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
 import {spawn} from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
