@@ -22,8 +22,8 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {validate, parseLinks, LIMITS, SCHEMA} from '../../engine/plan/model';
-import {durationOf, schedule} from '../../engine/plan/cpm';
+import {validate, parseLinks, LIMITS, SCHEMA} from '../../engine/plan/model-lazy';
+import {durationOf, schedule} from '../../engine/plan/cpm-lazy';
 
 // Make the change on a copy and keep it only when the plan stays valid.
 const attempt = (model, change) => {

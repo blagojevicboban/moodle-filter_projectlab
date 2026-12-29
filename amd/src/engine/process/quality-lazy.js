@@ -22,7 +22,7 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {ratio, divRound, sum} from '../fixed';
+import {ratio, divRound, sum} from '../fixed-lazy';
 
 /** Share of the total, times 1000, that the vital few causes make up unless the model says otherwise. */
 export const VITAL = 800;

@@ -29,10 +29,10 @@
 
 import Templates from 'core/templates';
 import {getString, getStrings} from 'core/str';
-import {parsePlan, formatLinks} from '../../engine/plan/model';
-import {durationOf, schedule, load, pert, pathDeviation, crashCost} from '../../engine/plan/cpm';
-import {COLUMNS} from '../../engine/plan/check';
-import {formatFixed} from '../../engine/fixed';
+import {parsePlan, formatLinks} from '../../engine/plan/model-lazy';
+import {durationOf, schedule, load, pert, pathDeviation, crashCost} from '../../engine/plan/cpm-lazy';
+import {COLUMNS} from '../../engine/plan/check-lazy';
+import {formatFixed} from '../../engine/fixed-lazy';
 import {History} from '../history-lazy';
 import {download, downloadJson, downloadDrawing, downloadDrawingPng} from '../exporter-lazy';
 import {drawWbs, drawNetwork, drawGantt, drawLoad, DAY_WIDTH} from './draw-lazy';

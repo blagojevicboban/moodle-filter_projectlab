@@ -24,8 +24,8 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {ratio} from '../fixed';
-import {NAMELESS} from './model';
+import {ratio} from '../fixed-lazy';
+import {NAMELESS} from './model-lazy';
 
 /** Weights and the penalty (times 1000) used when the question gives none. */
 export const DEFAULTS = {element: 2, relation: 2, member: 1, penalty: 500};

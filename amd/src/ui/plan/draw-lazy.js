@@ -25,7 +25,7 @@
  */
 
 import {node} from '../diagram-lazy';
-import {schedule, load, workDates} from '../../engine/plan/cpm';
+import {schedule, load, workDates} from '../../engine/plan/cpm-lazy';
 import {tree} from './ops-lazy';
 
 let counter = 0;

@@ -27,8 +27,8 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {validate as validatePlan, SCHEMA as PLAN_SCHEMA} from '../plan/model';
-import {QUADRANTS, ROUTES} from './govern';
+import {validate as validatePlan, SCHEMA as PLAN_SCHEMA} from '../plan/model-lazy';
+import {QUADRANTS, ROUTES} from './govern-lazy';
 
 export const CARDS = 'projectlab-cards-v1';
 export const SCRUM = 'projectlab-scrum-v1';

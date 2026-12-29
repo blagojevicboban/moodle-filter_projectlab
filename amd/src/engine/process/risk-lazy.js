@@ -23,9 +23,9 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {mulDivRound, divRound, divCeil, sum} from '../fixed';
-import {createPrng} from '../prng';
-import {schedule} from '../plan/cpm';
+import {mulDivRound, divRound, divCeil, sum} from '../fixed-lazy';
+import {createPrng} from '../prng-lazy';
+import {schedule} from '../plan/cpm-lazy';
 
 /**
  * @param {number} score probability times impact, 1 .. 25

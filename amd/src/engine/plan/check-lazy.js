@@ -24,10 +24,10 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {mulDivRound, ratio, sum} from '../fixed';
-import {canonName} from '../uml/canon';
-import {durationOf, schedule, load, crashCost} from './cpm';
-import {formatLinks} from './model';
+import {mulDivRound, ratio, sum} from '../fixed-lazy';
+import {canonName} from '../uml/canon-lazy';
+import {durationOf, schedule, load, crashCost} from './cpm-lazy';
+import {formatLinks} from './model-lazy';
 
 /** Columns of a network that a cpm exercise can ask for, besides the duration of the project. */
 export const COLUMNS = ['es', 'ef', 'ls', 'lf', 'float', 'critical'];

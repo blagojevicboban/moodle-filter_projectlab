@@ -23,4 +23,3 @@ Feature: Render an embedded ProjectLab exercise
     When I am on the "page1" "page activity" page logged in as student1
     Then ".filter-projectlab-workspace" "css_element" should exist
     And ".filter-projectlab-diagram" "css_element" should be visible
-

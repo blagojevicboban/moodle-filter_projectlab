@@ -27,8 +27,8 @@
 
 import Templates from 'core/templates';
 import {getStrings} from 'core/str';
-import {TYPES, AREAS, FRAGMENTS, UNCONNECTABLE, parseModel} from '../engine/uml/model';
-import {isPlan, isProcess} from '../engine/parse';
+import {TYPES, AREAS, FRAGMENTS, UNCONNECTABLE, parseModel} from '../engine/uml/model-lazy';
+import {isPlan, isProcess} from '../engine/parse-lazy';
 import {createProcessEditor} from './process/editor-lazy';
 import {createPlanEditor} from './plan/editor-lazy';
 import {LANGUAGES, generate} from '../engine/uml/codegen-lazy';

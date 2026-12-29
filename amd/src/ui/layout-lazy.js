@@ -24,7 +24,7 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {AREAS} from '../engine/uml/model';
+import {AREAS} from '../engine/uml/model-lazy';
 import {routeAll} from './route-lazy';
 
 export const LINE = 18;

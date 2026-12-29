@@ -22,7 +22,7 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {ratio, mulDivRound} from '../fixed';
+import {ratio, mulDivRound} from '../fixed-lazy';
 
 /** Values that are ratios, times 1000. */
 export const RATIOS = ['cpi', 'spi', 'tcpi'];

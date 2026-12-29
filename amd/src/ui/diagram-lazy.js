@@ -22,7 +22,7 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {AREAS, FRAGMENTS} from '../engine/uml/model';
+import {AREAS, FRAGMENTS} from '../engine/uml/model-lazy';
 import {layout, sections, LINE, PADDING} from './layout-lazy';
 
 const NS = 'http://www.w3.org/2000/svg';

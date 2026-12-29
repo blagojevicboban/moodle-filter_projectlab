@@ -25,7 +25,7 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {divRound, divFloor, sum} from '../fixed';
+import {divRound, divFloor, sum} from '../fixed-lazy';
 
 /**
  * The duration of an activity: the one given, else the expected duration of its three estimates.

@@ -21,7 +21,7 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {LIMITS, AREAS, CONTAINERS, FRAGMENTS, NAMELESS, UNCONNECTABLE, isMultiplicity} from '../engine/uml/model';
+import {LIMITS, AREAS, CONTAINERS, FRAGMENTS, NAMELESS, UNCONNECTABLE, isMultiplicity} from '../engine/uml/model-lazy';
 import {box, layout, AREA} from './layout-lazy';
 
 export const GRID = 20;

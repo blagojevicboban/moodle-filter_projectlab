@@ -30,19 +30,19 @@
 
 import Templates from 'core/templates';
 import {getString, getStrings} from 'core/str';
-import {validate, EVM_KEYS, EVM_WORDS, LIMITS, ASK_OF_KIND, LEVELS, BEST_WORDS} from '../../engine/process/model';
+import {validate, EVM_KEYS, EVM_WORDS, LIMITS, ASK_OF_KIND, LEVELS, BEST_WORDS} from '../../engine/process/model-lazy';
 import {toText, fromText} from '../../engine/process/text-lazy';
-import {simulate} from '../../engine/process/scrum';
+import {simulate} from '../../engine/process/scrum-lazy';
 import {run} from '../../engine/process/kanban-lazy';
-import {lint, lintForm} from '../../engine/process/lint';
-import {compute, statusOf, curves, RATIOS} from '../../engine/process/evm';
+import {lint, lintForm} from '../../engine/process/lint-lazy';
+import {compute, statusOf, curves, RATIOS} from '../../engine/process/evm-lazy';
 import {pareto, control, VITAL} from '../../engine/process/quality-lazy';
-import {gradeCards, gradeScrum, gradeEvm, gradeRisk, startOf} from '../../engine/process/check';
-import {assess, matrix, levelOf, simulate as monteCarlo} from '../../engine/process/risk';
-import {makeBuy, rate} from '../../engine/process/procure';
-import {grid, impact, QUADRANTS, ROUTES, SPLIT, TOLERANCE} from '../../engine/process/govern';
-import {formatLinks} from '../../engine/plan/model';
-import {formatFixed, parseFixed} from '../../engine/fixed';
+import {gradeCards, gradeScrum, gradeEvm, gradeRisk, startOf} from '../../engine/process/check-lazy';
+import {assess, matrix, levelOf, simulate as monteCarlo} from '../../engine/process/risk-lazy';
+import {makeBuy, rate} from '../../engine/process/procure-lazy';
+import {grid, impact, QUADRANTS, ROUTES, SPLIT, TOLERANCE} from '../../engine/process/govern-lazy';
+import {formatLinks} from '../../engine/plan/model-lazy';
+import {formatFixed, parseFixed} from '../../engine/fixed-lazy';
 import {drawBurndown, drawFlow, drawScurve, drawPareto, drawControl, drawHistogram} from './charts-lazy';
 
 const component = 'filter_projectlab';

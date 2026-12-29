@@ -22,7 +22,7 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {divRound, sum} from '../fixed';
+import {divRound, sum} from '../fixed-lazy';
 
 /** The part of the grid a stakeholder is in, by power (high or low) and interest. */
 export const QUADRANTS = ['closely', 'satisfied', 'informed', 'monitor'];

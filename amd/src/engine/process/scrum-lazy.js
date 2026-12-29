@@ -21,7 +21,7 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {createPrng} from '../prng';
+import {createPrng} from '../prng-lazy';
 
 // Is something of this type scripted for this subject on this day?
 const active = (events, type, subject, sprint, day) => events.some((e) => e.type === type && e.sprint === sprint &&

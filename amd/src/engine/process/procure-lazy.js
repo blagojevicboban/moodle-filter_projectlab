@@ -22,7 +22,7 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {divCeil, sum} from '../fixed';
+import {divCeil, sum} from '../fixed-lazy';
 
 /**
  * The cost of both ways at the quantity, the cheaper one and the quantity from which the one with the higher fixed

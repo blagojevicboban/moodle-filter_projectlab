@@ -23,15 +23,15 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {ratio, divRound} from '../fixed';
-import {createPrng} from '../prng';
-import {simulate} from './scrum';
-import {lint, lintForm} from './lint';
-import {compute, RATIOS} from './evm';
-import {EVM_WORDS, ASK_OF_KIND} from './model';
-import {assess, simulate as simulateRisk} from './risk';
-import {makeBuy, rate} from './procure';
-import {grid, impact} from './govern';
+import {ratio, divRound} from '../fixed-lazy';
+import {createPrng} from '../prng-lazy';
+import {simulate} from './scrum-lazy';
+import {lint, lintForm} from './lint-lazy';
+import {compute, RATIOS} from './evm-lazy';
+import {EVM_WORDS, ASK_OF_KIND} from './model-lazy';
+import {assess, simulate as simulateRisk} from './risk-lazy';
+import {makeBuy, rate} from './procure-lazy';
+import {grid, impact} from './govern-lazy';
 
 // Length of the longest run, not necessarily side by side, that goes up.
 const rising = (numbers) => {

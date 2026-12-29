@@ -34,7 +34,7 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {formatLinks, parseLinks} from '../plan/model';
+import {formatLinks, parseLinks} from '../plan/model-lazy';
 
 const lines = (text) => String(text).split('\n').map((l) => l.trim()).filter((l) => l !== '' && l[0] !== '#');
 
