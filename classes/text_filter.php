@@ -32,6 +32,9 @@ namespace filter_projectlab;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class text_filter extends \core_filters\text_filter {
+    /** @var \WeakMap|null Tracks which pages already queued the viewer (and team settings). */
+    private static ?\WeakMap $queued = null;
+
     /**
      * Load the ProjectLab viewer AMD module when the text contains an embedded diagram.
      *
@@ -44,7 +47,15 @@ class text_filter extends \core_filters\text_filter {
         if (!is_string($text) || strpos($text, 'data-projectlab') === false) {
             return $text;
         }
-        $PAGE->requires->js_call_amd('filter_projectlab/viewer', 'init', [$this->team_settings($text), $this->work_settings()]);
+        if (self::$queued === null) {
+            self::$queued = new \WeakMap();
+        }
+        $team = $this->team_settings($text);
+        $state = self::$queued[$PAGE] ?? ['base' => false, 'team' => false];
+        if (!$state['base'] || ($team !== null && !$state['team'])) {
+            $PAGE->requires->js_call_amd('filter_projectlab/viewer', 'init', [$team, $this->work_settings()]);
+            self::$queued[$PAGE] = ['base' => true, 'team' => $state['team'] || $team !== null];
+        }
         return $text;
     }
 

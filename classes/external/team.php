@@ -36,7 +36,7 @@ class team extends external_api {
     /** Changes kept in the history of a team. */
     const MAX_HISTORY = 50;
     /** The roles. */
-    const ROLES = ['leader', 'analyst', 'tester'];
+    const ROLES = ['leader', 'analyst', 'developer', 'tester', 'designer', 'devops'];
 
     /**
      * The context, after the checks every call needs.

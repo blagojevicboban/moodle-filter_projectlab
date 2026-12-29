@@ -1,5 +1,18 @@
 .filter-projectlab-workspace {
-    border: 1px solid rgba(127, 140, 160, 0.45);
+    --pl-bg: var(--bs-body-bg, #fff);
+    --pl-surface: var(--bs-tertiary-bg, #f8f9fa);
+    --pl-border: rgba(127, 140, 160, 0.45);
+    --pl-text: var(--bs-body-color, #1d2125);
+    --pl-accent: #0f6cbf;
+    --pl-error: #ca3120;
+    --pl-ok: #2e8b57;
+    --pl-risk-low: #cfe8d5;
+    --pl-risk-med: #f6e6a8;
+    --pl-risk-high: #f1b7b2;
+    --pl-risk-text: #1d2125;
+    background-color: var(--pl-bg);
+    color: var(--pl-text);
+    border: 1px solid var(--pl-border);
     border-radius: 0.5rem;
     padding: 0.75rem 1rem;
     margin: 0.5rem 0;
@@ -648,28 +661,28 @@
     height: 2.2rem;
     text-align: center;
     border-radius: 3px;
-    color: #1d2125;
+    color: var(--pl-risk-text, #1d2125);
 }
 
 .filter-projectlab-matrix .projectlab-level-low,
 .filter-projectlab-risk .projectlab-level-low {
-    background: #cfe8d5;
+    background: var(--pl-risk-low, #cfe8d5);
 }
 
 .filter-projectlab-matrix .projectlab-level-medium,
 .filter-projectlab-risk .projectlab-level-medium {
-    background: #f6e6a8;
+    background: var(--pl-risk-med, #f6e6a8);
 }
 
 .filter-projectlab-matrix .projectlab-level-high,
 .filter-projectlab-risk .projectlab-level-high {
-    background: #f1b7b2;
+    background: var(--pl-risk-high, #f1b7b2);
 }
 
 .filter-projectlab-risk .projectlab-level {
     padding: 0.1rem 0.5rem;
     border-radius: 3px;
-    color: #1d2125;
+    color: var(--pl-risk-text, #1d2125);
 }
 
 .filter-projectlab-grid td,
@@ -788,13 +801,71 @@
     }
 }
 
-/* Colour themes (filter_projectlab/theme): dark and high contrast turn the colours of the workspace round. */
+/* Colour themes (filter_projectlab/theme): explicit CSS variables for dark and high contrast (no filter: invert). */
 .filter-projectlab-workspace[data-labtheme="vs-dark"] {
-    background-color: #fff;
-    filter: invert(0.92) hue-rotate(180deg);
+    --pl-bg: #1e1e1e;
+    --pl-surface: #252526;
+    --pl-border: #3c3c3c;
+    --pl-text: #e6e6e6;
+    --pl-accent: #569cd6;
+    --pl-error: #f48771;
+    --pl-ok: #73c991;
+    --pl-risk-low: #1e4620;
+    --pl-risk-med: #5c4b00;
+    --pl-risk-high: #6b1f1a;
+    --pl-risk-text: #f3f3f3;
+    --bs-body-bg: #1e1e1e;
+    --bs-body-color: #e6e6e6;
+    --bs-border-color: #3c3c3c;
+    background-color: var(--pl-bg);
+    color: var(--pl-text);
+    border-color: var(--pl-border);
 }
 
 .filter-projectlab-workspace[data-labtheme="hc-black"] {
-    background-color: #fff;
-    filter: invert(1) hue-rotate(180deg) contrast(1.5);
+    --pl-bg: #000;
+    --pl-surface: #0a0a0a;
+    --pl-border: #fff;
+    --pl-text: #fff;
+    --pl-accent: #ff0;
+    --pl-error: #ff6b6b;
+    --pl-ok: #6bff95;
+    --pl-risk-low: #004d1a;
+    --pl-risk-med: #665200;
+    --pl-risk-high: #800000;
+    --pl-risk-text: #fff;
+    --bs-body-bg: #000;
+    --bs-body-color: #fff;
+    --bs-border-color: #fff;
+    background-color: var(--pl-bg);
+    color: var(--pl-text);
+    border-color: var(--pl-border);
+}
+
+.filter-projectlab-workspace[data-labtheme="vs-dark"] input,
+.filter-projectlab-workspace[data-labtheme="vs-dark"] select,
+.filter-projectlab-workspace[data-labtheme="vs-dark"] textarea,
+.filter-projectlab-workspace[data-labtheme="hc-black"] input,
+.filter-projectlab-workspace[data-labtheme="hc-black"] select,
+.filter-projectlab-workspace[data-labtheme="hc-black"] textarea {
+    background-color: var(--pl-surface);
+    color: var(--pl-text);
+    border-color: var(--pl-border);
+}
+
+.filter-projectlab-workspace[data-labtheme="vs-dark"] .table,
+.filter-projectlab-workspace[data-labtheme="hc-black"] .table {
+    color: var(--pl-text);
+    border-color: var(--pl-border);
+}
+
+.filter-projectlab-workspace[data-labtheme="vs-dark"] .btn-outline-secondary,
+.filter-projectlab-workspace[data-labtheme="hc-black"] .btn-outline-secondary {
+    color: var(--pl-text);
+    border-color: var(--pl-border);
+}
+
+.filter-projectlab-workspace[data-labtheme="vs-dark"] .filter-projectlab-error,
+.filter-projectlab-workspace[data-labtheme="hc-black"] .filter-projectlab-error {
+    color: var(--pl-error);
 }

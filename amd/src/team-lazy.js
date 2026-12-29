@@ -30,7 +30,7 @@ import Templates from 'core/templates';
 import {getString, getStrings} from 'core/str';
 
 const component = 'filter_projectlab';
-const ROLES = ['leader', 'analyst', 'tester'];
+const ROLES = ['leader', 'analyst', 'developer', 'tester', 'designer', 'devops'];
 const SAVE_DELAY = 1500;
 const POLL_DELAY = 5000;
 let counter = 0;

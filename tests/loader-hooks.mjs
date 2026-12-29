@@ -14,17 +14,35 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Lets Node resolve Moodle-style extension-less relative imports ('./model') used by amd/src.
+ * Lets Node resolve Moodle-style extension-less relative imports ('./model') and '-lazy' renames used by amd/src.
  *
  * @copyright  2026 Boban Blagojević
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+const candidates = (specifier) => {
+    if (!specifier.startsWith('.')) {
+        return [];
+    }
+    if (/\.[cm]?js$/.test(specifier)) {
+        return [specifier, specifier.replace(/\.js$/, '-lazy.js')];
+    }
+    return [`${specifier}.js`, `${specifier}-lazy.js`];
+};
+
+/**
+ * Async resolve hook.
+ *
+ * @param {string} specifier
+ * @param {object} context
+ * @param {Function} nextResolve
+ * @returns {Promise<object>}
+ */
 export async function resolve(specifier, context, nextResolve) {
-    if (specifier.startsWith('.') && !/\.[cm]?js$/.test(specifier)) {
+    for (const candidate of candidates(specifier)) {
         try {
-            return await nextResolve(`${specifier}.js`, context);
+            return await nextResolve(candidate, context);
         } catch {
-            // Fall through to the default resolution.
+            // Try next candidate.
         }
     }
     return nextResolve(specifier, context);
@@ -39,11 +57,11 @@ export async function resolve(specifier, context, nextResolve) {
  * @returns {object}
  */
 export function resolveSync(specifier, context, nextResolve) {
-    if (specifier.startsWith('.') && !/\.[cm]?js$/.test(specifier)) {
+    for (const candidate of candidates(specifier)) {
         try {
-            return nextResolve(`${specifier}.js`, context);
+            return nextResolve(candidate, context);
         } catch {
-            // Fall through to the default resolution.
+            // Try next candidate.
         }
     }
     return nextResolve(specifier, context);

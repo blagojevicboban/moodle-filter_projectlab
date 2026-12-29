@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0 - 2026-12-30
+
+- Performance: moved all 20 remaining internal AMD modules behind a thin lazy entrypoint (`first.js` contribution reduced from 129.48 KB to 2.23 KB) and deduplicated `js_call_amd` per page with `WeakMap`.
+- Themes: replaced CSS `filter: invert(...)` with explicit CSS variable dark (`vs-dark`) and high-contrast (`hc-black`) themes so SVG diagrams, Gantt charts, S-curves and risk matrices keep accurate colours.
+- Curriculum presets (52 -> 66): added 14 new exercises with full Serbian (Latin and Cyrillic) translations — `form-projectbrief`, `form-pmp`, `form-procurement`, `form-qualityplan`, `cards-iso-constraints`, `cards-project-ops`, `cards-org-types`, `cards-raci`, `cards-itto`, `uml-class-solid`, `uml-class-patterns`, `uml-component-microservices`, `uml-deployment-microservices`, and `uml-activity-userflow`.
+- Team work: expanded roles to 6 (`leader`, `analyst`, `developer`, `tester`, `designer`, `devops`).
+- Tests: added Privacy API PHPUnit tests (`tests/privacy/provider_test.php`) and a Behat rendering scenario (`tests/behat/render_exercise.feature`).
+
 ## 1.0.2 - 2026-12-28
 
 - Fixed: Class view always said that the copies could not be loaded. The server now also returns the students who have not started.
