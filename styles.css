@@ -5,7 +5,10 @@
     --pl-text: var(--bs-body-color, #1d2125);
     --pl-accent: #0f6cbf;
     --pl-error: #ca3120;
-    --pl-ok: #2e8b57;
+    --pl-ok: #1f7a47;
+    --pl-pv: #6c7380;
+    --pl-ev: #2f6aa3;
+    --pl-ac: #ad3f3c;
     --pl-risk-low: #cfe8d5;
     --pl-risk-med: #f6e6a8;
     --pl-risk-high: #f1b7b2;
@@ -33,7 +36,7 @@
 }
 
 .filter-projectlab-error {
-    color: #ca3120;
+    color: var(--pl-error, #ca3120);
 }
 
 .filter-projectlab-scroll {
@@ -196,7 +199,7 @@
 .filter-projectlab-drawing g:focus-visible .projectlab-frame,
 .filter-projectlab-drawing g:focus-visible .projectlab-figure,
 .filter-projectlab-drawing g:focus-visible .projectlab-relation {
-    stroke: #0f6cbf;
+    stroke: var(--pl-accent, #0f6cbf);
     stroke-width: 2.5;
 }
 
@@ -283,7 +286,7 @@
 }
 
 .filter-projectlab-criticalcell {
-    color: #ca3120;
+    color: var(--pl-error, #ca3120);
     font-weight: 600;
 }
 
@@ -346,7 +349,7 @@
 
 .filter-projectlab-plan .projectlab-box.projectlab-critical,
 .filter-projectlab-plan .projectlab-open.projectlab-critical {
-    stroke: #ca3120;
+    stroke: var(--pl-error, #ca3120);
     stroke-width: 2.5;
 }
 
@@ -471,11 +474,11 @@
 }
 
 .filter-projectlab-report .projectlab-ok {
-    color: #2e8b57;
+    color: var(--pl-ok, #1f7a47);
 }
 
 .filter-projectlab-report .projectlab-no {
-    color: #c0504d;
+    color: var(--pl-error, #ca3120);
 }
 
 .filter-projectlab-source,
@@ -582,16 +585,16 @@
 }
 
 .filter-projectlab-chart .projectlab-pv {
-    stroke: #8a8f98;
+    stroke: var(--pl-pv, #6c7380);
     stroke-dasharray: 5 3;
 }
 
 .filter-projectlab-chart .projectlab-ev {
-    stroke: #3d7ab8;
+    stroke: var(--pl-ev, #2f6aa3);
 }
 
 .filter-projectlab-chart .projectlab-ac {
-    stroke: #c0504d;
+    stroke: var(--pl-ac, #ad3f3c);
 }
 
 .filter-projectlab-chart text.projectlab-key {
@@ -599,15 +602,15 @@
 }
 
 .filter-projectlab-chart text.projectlab-pv {
-    fill: #6c7380;
+    fill: var(--pl-pv, #6c7380);
 }
 
 .filter-projectlab-chart text.projectlab-ev {
-    fill: #3d7ab8;
+    fill: var(--pl-ev, #2f6aa3);
 }
 
 .filter-projectlab-chart text.projectlab-ac {
-    fill: #c0504d;
+    fill: var(--pl-ac, #ad3f3c);
 }
 
 .filter-projectlab-chart .projectlab-bar {
@@ -619,11 +622,11 @@
 }
 
 .filter-projectlab-chart .projectlab-limit {
-    stroke: #c0504d;
+    stroke: var(--pl-ac, #ad3f3c);
 }
 
 .filter-projectlab-chart .projectlab-centre {
-    stroke: #2e8b57;
+    stroke: var(--pl-ok, #1f7a47);
     opacity: 0.8;
 }
 
@@ -810,6 +813,9 @@
     --pl-accent: #569cd6;
     --pl-error: #f48771;
     --pl-ok: #73c991;
+    --pl-pv: #b0b6c0;
+    --pl-ev: #7db4e6;
+    --pl-ac: #f0908c;
     --pl-risk-low: #1e4620;
     --pl-risk-med: #5c4b00;
     --pl-risk-high: #6b1f1a;
@@ -830,6 +836,9 @@
     --pl-accent: #ff0;
     --pl-error: #ff6b6b;
     --pl-ok: #6bff95;
+    --pl-pv: #d0d0d0;
+    --pl-ev: #8cc8ff;
+    --pl-ac: #ff9c98;
     --pl-risk-low: #004d1a;
     --pl-risk-med: #665200;
     --pl-risk-high: #800000;
@@ -853,10 +862,41 @@
     border-color: var(--pl-border);
 }
 
+.filter-projectlab-workspace[data-labtheme="vs-dark"],
+.filter-projectlab-workspace[data-labtheme="hc-black"] {
+    color-scheme: dark;
+}
+
 .filter-projectlab-workspace[data-labtheme="vs-dark"] .table,
 .filter-projectlab-workspace[data-labtheme="hc-black"] .table {
+    --bs-table-bg: transparent;
+    --bs-table-color: var(--pl-text);
     color: var(--pl-text);
     border-color: var(--pl-border);
+}
+
+.filter-projectlab-workspace[data-labtheme="vs-dark"] .table th,
+.filter-projectlab-workspace[data-labtheme="hc-black"] .table th,
+.filter-projectlab-workspace[data-labtheme="vs-dark"] .table td,
+.filter-projectlab-workspace[data-labtheme="hc-black"] .table td,
+.filter-projectlab-workspace[data-labtheme="vs-dark"] caption,
+.filter-projectlab-workspace[data-labtheme="hc-black"] caption {
+    color: var(--pl-text);
+}
+
+.filter-projectlab-workspace[data-labtheme="vs-dark"] .table-warning,
+.filter-projectlab-workspace[data-labtheme="hc-black"] .table-warning,
+.filter-projectlab-workspace[data-labtheme="vs-dark"] .table-warning > th,
+.filter-projectlab-workspace[data-labtheme="hc-black"] .table-warning > th,
+.filter-projectlab-workspace[data-labtheme="vs-dark"] .table-warning > td,
+.filter-projectlab-workspace[data-labtheme="hc-black"] .table-warning > td {
+    background-color: var(--pl-risk-med);
+    color: var(--pl-risk-text);
+}
+
+.filter-projectlab-workspace[data-labtheme="vs-dark"] .btn-link,
+.filter-projectlab-workspace[data-labtheme="hc-black"] .btn-link {
+    color: var(--pl-accent);
 }
 
 .filter-projectlab-workspace[data-labtheme="vs-dark"] .btn-outline-secondary,

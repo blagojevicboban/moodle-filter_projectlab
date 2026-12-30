@@ -554,6 +554,7 @@ class ProcessEditor {
         } else if (name === 'wip') {
             const column = this.state.columns.find((c) => c.id === field.dataset.id);
             column.wip = Math.max(0, Math.min(50, Math.trunc(Number(field.value)) || 0));
+            this.emit();
         } else if (name === 'evm') {
             this.setAnswer(field.dataset.id, field.value);
         } else if (name === 'ans') {

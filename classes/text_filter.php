@@ -32,7 +32,7 @@ namespace filter_projectlab;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class text_filter extends \core_filters\text_filter {
-    /** @var \WeakMap|null Tracks which pages already queued the viewer (and team settings). */
+    /** @var \WeakMap|null The pages that already start the viewer. */
     private static ?\WeakMap $queued = null;
 
     /**
@@ -50,11 +50,9 @@ class text_filter extends \core_filters\text_filter {
         if (self::$queued === null) {
             self::$queued = new \WeakMap();
         }
-        $team = $this->team_settings($text);
-        $state = self::$queued[$PAGE] ?? ['base' => false, 'team' => false];
-        if (!$state['base'] || ($team !== null && !$state['team'])) {
-            $PAGE->requires->js_call_amd('filter_projectlab/viewer', 'init', [$team, $this->work_settings()]);
-            self::$queued[$PAGE] = ['base' => true, 'team' => $state['team'] || $team !== null];
+        if (!isset(self::$queued[$PAGE])) {
+            $PAGE->requires->js_call_amd('filter_projectlab/viewer', 'init', [$this->team_settings(), $this->work_settings()]);
+            self::$queued[$PAGE] = true;
         }
         return $text;
     }
@@ -78,16 +76,15 @@ class text_filter extends \core_filters\text_filter {
     }
 
     /**
-     * What the viewer needs for team projects: the groups of the user and what the user may do. Null when the text has
-     * no team project or the user is not logged in. It is added to the page, not to the filtered text, so it is not cached
-     * for other users.
+     * What the viewer needs for team projects: the groups of the user and what the user may do. Null when the user is not
+     * logged in or the text is outside a course. The viewer is started once for all the texts of a page, so this does not
+     * depend on the text. It is added to the page, not to the filtered text, so it is not cached for other users.
      *
-     * @param string $text
      * @return array|null
      */
-    protected function team_settings(string $text): ?array {
+    protected function team_settings(): ?array {
         global $USER;
-        if (strpos($text, 'data-team') === false || !isloggedin() || isguestuser()) {
+        if (!isloggedin() || isguestuser()) {
             return null;
         }
         $coursecontext = $this->context->get_course_context(false);

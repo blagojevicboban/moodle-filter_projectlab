@@ -6,6 +6,8 @@
 - Themes: replaced CSS `filter: invert(...)` with explicit CSS variable dark (`vs-dark`) and high-contrast (`hc-black`) themes so SVG diagrams, Gantt charts, S-curves and risk matrices keep accurate colours.
 - Curriculum presets (52 -> 66): added 14 new exercises with full Serbian (Latin and Cyrillic) translations — `form-projectbrief`, `form-pmp`, `form-procurement`, `form-qualityplan`, `cards-iso-constraints`, `cards-project-ops`, `cards-org-types`, `cards-raci`, `cards-itto`, `uml-class-solid`, `uml-class-patterns`, `uml-component-microservices`, `uml-deployment-microservices`, and `uml-activity-userflow`.
 - Team work: expanded roles to 6 (`leader`, `analyst`, `developer`, `tester`, `designer`, `devops`).
+- Fixed: a team project on a page that also has an ordinary exercise in an earlier text opened as a copy of one student.
+- Fixed: the limits of work in progress on a Kanban board are passed on, so the class view shows them.
 - Tests: added Privacy API PHPUnit tests (`tests/privacy/provider_test.php`) and a Behat rendering scenario (`tests/behat/render_exercise.feature`).
 
 ## 1.0.2 - 2026-12-28
