@@ -60,7 +60,7 @@ final class text_filter_test extends \advanced_testcase {
         $filter->filter('<div data-projectlab="1" data-preset="wbs-library"></div>');
         $filter->filter('<div data-projectlab="1" data-preset="wbs-library" data-mode="edit" data-team="t1"></div>');
         $code = $PAGE->requires->get_end_code();
-        $this->assertSame(1, substr_count($code, 'filter_projectlab/viewer'));
+        $this->assertSame(1, substr_count($code, "require(['filter_projectlab/viewer']"));
         $this->assertStringContainsString('Team Alpha', $code);
     }
 }
