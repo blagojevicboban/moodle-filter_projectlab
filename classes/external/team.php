@@ -21,6 +21,7 @@ use core_external\external_function_parameters;
 use core_external\external_multiple_structure;
 use core_external\external_single_structure;
 use core_external\external_value;
+use filter_projectlab\local\groupaccess;
 
 /**
  * Team project: one shared state per exercise and group. A save names the revision it started from; when somebody saved
@@ -63,6 +64,10 @@ class team extends external_api {
             }
         } else if (!$member) {
             require_capability('filter/projectlab:viewteams', $context);
+            // Separate groups: the work of a group one does not belong to needs access to all groups.
+            if (groupaccess::own_groups_only($context)) {
+                require_capability('moodle/site:accessallgroups', $context);
+            }
         }
         return $context;
     }
@@ -326,9 +331,7 @@ class team extends external_api {
         require_capability('filter/projectlab:viewteams', $context);
         $course = get_course($context->get_course_context(true)->instanceid);
         $key = substr($params['workkey'], 0, 64);
-        $all = groups_get_course_groupmode($course) != SEPARATEGROUPS
-            || has_capability('moodle/site:accessallgroups', $context);
-        $groups = groups_get_all_groups($course->id, $all ? 0 : $USER->id);
+        $groups = groups_get_all_groups($course->id, groupaccess::own_groups_only($context) ? $USER->id : 0);
         $teams = $DB->get_records('filter_projectlab_team', ['contextid' => $context->id, 'workkey' => $key], '', '*');
         $bygroup = [];
         foreach ($teams as $team) {

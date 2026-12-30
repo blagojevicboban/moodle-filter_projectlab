@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.1 - 2026-12-30
+
+- Security: with separate groups, a teacher without `moodle/site:accessallgroups` can no longer read the team project or the history of a group they do not belong to.
+- Security: separate groups set only on the activity, and not on the course, now also limit the team projects, their overview and the class view.
+
 ## 1.1.0 - 2026-12-30
 
 - Performance: moved all 20 remaining internal AMD modules behind a thin lazy entrypoint (`first.js` contribution reduced from 129.48 KB to 2.23 KB) and deduplicated `js_call_amd` per page with `WeakMap`.

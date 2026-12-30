@@ -116,6 +116,98 @@ final class team_test extends \advanced_testcase {
     }
 
     /**
+     * Separate groups of the course: a non-editing teacher reads only the projects of their own groups.
+     */
+    public function test_separate_groups_of_course(): void {
+        global $DB;
+        [$context, $editing, $one, , $other, $g1, $g2] = $this->setup_course();
+        $DB->set_field('course', 'groupmode', SEPARATEGROUPS, ['id' => $context->instanceid]);
+        rebuild_course_cache($context->instanceid);
+        $this->check_separate_groups($context, get_course($context->instanceid), $editing, $one, $other, $g1, $g2);
+    }
+
+    /**
+     * The same with separate groups only in the activity that shows the exercise.
+     */
+    public function test_separate_groups_of_activity(): void {
+        [$context, $editing, $one, , $other, $g1, $g2] = $this->setup_course();
+        $course = get_course($context->instanceid);
+        $forum = $this->getDataGenerator()->create_module('forum', ['course' => $course->id], ['groupmode' => SEPARATEGROUPS]);
+        $this->check_separate_groups(
+            \context_module::instance($forum->cmid),
+            $course,
+            $editing,
+            $one,
+            $other,
+            $g1,
+            $g2
+        );
+    }
+
+    /**
+     * Without separate groups a non-editing teacher still reads the projects of all groups.
+     */
+    public function test_no_separate_groups(): void {
+        [$context, , , , $other, , $g2] = $this->setup_course();
+        $teacher = $this->getDataGenerator()->create_and_enrol(get_course($context->instanceid), 'teacher');
+        $this->setUser($other);
+        team::save($context->id, 'ex1', $g2->id, self::STATE, 0);
+        $this->setUser($teacher);
+        $this->assertSame(self::STATE, team::get($context->id, 'ex1', $g2->id)['state']);
+        $this->assertCount(2, team::overview($context->id, 'ex1')['teams']);
+    }
+
+    /**
+     * Both groups save a project; a non-editing teacher of the first group must not reach the second one.
+     *
+     * @param \context $context the page with the exercise
+     * @param \stdClass $course
+     * @param \stdClass $editing the editing teacher, who may access all groups
+     * @param \stdClass $one member of the first group
+     * @param \stdClass $other member of the second group
+     * @param \stdClass $g1
+     * @param \stdClass $g2
+     */
+    protected function check_separate_groups(
+        \context $context,
+        \stdClass $course,
+        \stdClass $editing,
+        \stdClass $one,
+        \stdClass $other,
+        \stdClass $g1,
+        \stdClass $g2
+    ): void {
+        global $DB;
+        $teacher = $this->getDataGenerator()->create_and_enrol($course, 'teacher');
+        $this->getDataGenerator()->create_group_member(['groupid' => $g1->id, 'userid' => $teacher->id]);
+        $this->setUser($one);
+        team::save($context->id, 'ex1', $g1->id, self::STATE, 0);
+        $this->setUser($other);
+        team::save($context->id, 'ex1', $g2->id, self::STATE, 0);
+        $foreign = (int) $DB->get_field('filter_projectlab_team', 'id', ['groupid' => $g2->id], MUST_EXIST);
+
+        $this->setUser($teacher);
+        $this->assertSame(self::STATE, team::get($context->id, 'ex1', $g1->id)['state']);
+        $this->assertSame([(int) $g1->id], array_column(team::overview($context->id, 'ex1')['teams'], 'groupid'));
+        $calls = [
+            fn() => team::get($context->id, 'ex1', $g2->id),
+            fn() => team::history($context->id, $foreign),
+        ];
+        foreach ($calls as $call) {
+            try {
+                $call();
+                $this->fail('The project of another group was readable');
+            } catch (\required_capability_exception $e) {
+                $this->assertSame('nopermissions', $e->errorcode);
+            }
+        }
+
+        $this->setUser($editing);
+        $this->assertSame(self::STATE, team::get($context->id, 'ex1', $g2->id)['state']);
+        $this->assertCount(1, team::history($context->id, $foreign)['changes']);
+    }
+
+    /**
      * An unknown role and a broken state are rejected.
      */
     public function test_invalid_input(): void {

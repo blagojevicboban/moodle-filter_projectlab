@@ -21,6 +21,7 @@ use core_external\external_function_parameters;
 use core_external\external_multiple_structure;
 use core_external\external_single_structure;
 use core_external\external_value;
+use filter_projectlab\local\groupaccess;
 
 /**
  * The copies of an exercise the students changed, newest first, for the class view of the teacher, and the students of
@@ -63,17 +64,11 @@ class get_class_work extends external_api {
         // Separate groups: only the students of the teacher's own groups, unless the teacher sees all groups.
         $coursecontext = $context->get_course_context(false);
         $allowed = null;
-        if ($coursecontext) {
-            $course = get_course($coursecontext->instanceid);
-            if (
-                groups_get_course_groupmode($course) == SEPARATEGROUPS
-                    && !has_capability('moodle/site:accessallgroups', $context)
-            ) {
-                $allowed = [];
-                foreach (groups_get_all_groups($course->id, $USER->id) as $group) {
-                    foreach (groups_get_members($group->id, 'u.id') as $member) {
-                        $allowed[$member->id] = true;
-                    }
+        if ($coursecontext && groupaccess::own_groups_only($context)) {
+            $allowed = [];
+            foreach (groups_get_all_groups($coursecontext->instanceid, $USER->id) as $group) {
+                foreach (groups_get_members($group->id, 'u.id') as $member) {
+                    $allowed[$member->id] = true;
                 }
             }
         }
