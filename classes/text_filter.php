@@ -51,7 +51,12 @@ class text_filter extends \core_filters\text_filter {
             self::$queued = new \WeakMap();
         }
         if (!isset(self::$queued[$PAGE])) {
-            $PAGE->requires->js_call_amd('filter_projectlab/viewer', 'init', [$this->team_settings(), $this->work_settings()]);
+            $tutor = class_exists('\\local_labtutor\\local\\tutor') ? \local_labtutor\local\tutor::config($PAGE->context) : null;
+            $PAGE->requires->js_call_amd(
+                'filter_projectlab/viewer',
+                'init',
+                [$this->team_settings(), $this->work_settings(), $tutor]
+            );
             self::$queued[$PAGE] = true;
         }
         return $text;

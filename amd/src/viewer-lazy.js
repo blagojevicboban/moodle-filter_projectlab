@@ -195,6 +195,7 @@ const show = async(element, team, work) => {
     } else if (element.getAttribute('data-mode') === 'edit') {
         element.replaceChildren(frame);
         const adapter = await mountEditable(frame, model, title);
+        addTutor(element, frame, adapter, title, model);
         if (work && work.contextid) {
             await attach({adapter, work});
         }
@@ -207,13 +208,64 @@ const show = async(element, team, work) => {
     element.replaceChildren(frame);
 };
 
+let tutorConfig = null;
+
+/**
+ * Mount the optional Lab Tutor character (local_labtutor) beside an editable ProjectLab exercise.
+ *
+ * @param {HTMLElement} element
+ * @param {HTMLElement} frame
+ * @param {Object} adapter
+ * @param {string} title
+ * @param {Object} model
+ */
+const addTutor = async(element, frame, adapter, title, model) => {
+    if (!tutorConfig || element.closest('.que') || !frame) {
+        return;
+    }
+    const before = element.previousElementSibling;
+    const prev = before && /^(P|H[1-6]|DIV)$/.test(before.tagName) && !before.querySelector('[data-projectlab]')
+        ? before.textContent.trim().slice(0, 1200) : '';
+    const task = [title || '', prev].filter(Boolean).join('\n').slice(0, 1500);
+    try {
+        const {mount: mountTutor} = await import('local_labtutor/avatar');
+        await mountTutor(frame, {
+            contextid: tutorConfig.contextid,
+            kind: 'projectlab',
+            name: tutorConfig.name,
+            ai: tutorConfig.ai,
+            openquiz: tutorConfig.openquiz || '',
+            speech: Boolean(tutorConfig.speech),
+            speechlang: tutorConfig.speechlang || '',
+            lang: () => (model && model.kind) || 'UML / Project Management',
+            getTask: () => task,
+            getWork: () => {
+                try {
+                    return adapter && typeof adapter.getState === 'function' ? String(adapter.getState()).slice(0, 5000) : '';
+                } catch (e) {
+                    return '';
+                }
+            },
+            getProblem: () => {
+                const err = frame.querySelector('.alert-danger, .filter-projectlab-error, [role="alert"]');
+                return err ? err.textContent.trim().slice(0, 1000) : '';
+            },
+            getOutcome: () => (frame.querySelector('.alert-danger, .filter-projectlab-error') ? 'error' : ''),
+        });
+    } catch (e) {
+        // Optional companion plugin: without local_labtutor the exercise works as before.
+    }
+};
+
 /**
  * Show every embed of the page that is not shown yet.
  *
  * @param {Object|null} team contextid, groups, userid, canwork, canview for the team projects of the page
  * @param {Object|null} work contextid, share, view, broadcast, follow for the class view and follow the teacher
+ * @param {Object|null} [tutor] Lab Tutor config (local_labtutor), null when off
  */
-export const init = (team = null, work = null) => {
+export const init = (team = null, work = null, tutor = null) => {
+    tutorConfig = tutor || null;
     document.querySelectorAll('[data-projectlab]:not([data-projectlab-ready])').forEach((element) => {
         show(element, team, work).catch(() => {
             element.removeAttribute('data-projectlab-ready');

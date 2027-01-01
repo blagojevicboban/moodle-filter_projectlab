@@ -39,12 +39,13 @@ export const draw = async(host, model, label) => {
  *
  * @param {Object|null} team contextid, groups, userid, canwork, canview for the team projects of the page
  * @param {Object|null} work contextid, share, view, broadcast, follow for the class view and follow the teacher
+ * @param {Object|null} [tutor] Lab Tutor config (local_labtutor), null when off
  * @returns {Promise<void>}
  */
-export const init = async(team = null, work = null) => {
+export const init = async(team = null, work = null, tutor = null) => {
     if (!document.querySelector('[data-projectlab]:not([data-projectlab-ready])')) {
         return;
     }
     const mod = await import('filter_projectlab/viewer-lazy');
-    mod.init(team, work);
+    mod.init(team, work, tutor);
 };
