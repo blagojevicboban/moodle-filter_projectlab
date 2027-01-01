@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.0 - 2027-01-01
+
+- Optional Lab Tutor: with the plugin `local_labtutor` installed and switched on, a tutor character beside an exercise gives three levels of hints, never the solution. Without that plugin nothing changes.
+
 ## 1.1.1 - 2026-12-30
 
 - Security: with separate groups, a teacher without `moodle/site:accessallgroups` can no longer read the team project or the history of a group they do not belong to.
